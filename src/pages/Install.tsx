@@ -1,0 +1,4 @@
+import {Download} from 'lucide-react'; import {useInstall} from '../lib/install'; import {Logo} from '../ui'
+export default function Install(){const i=useInstall();if(!window.isSecureContext)return(<section className="card full"><b>Насб ҳоло ғайриимкон аст</b><div className="mu sm">Сайт бо HTTPS кушода нашудааст (масалан, http://10.x.x.x). Барномаро аввал дар интернет бо HTTPS ҷойгир кунед. Қадамҳо дар DEPLOY.md.</div></section>)
+if(!i.can&&!i.ios)return null
+return(<section className="card row full" style={{gap:14}}><Logo size={44}/><div className="grow"><b>Барномаро насб кунед</b><div className="mu sm">{i.ios?'Safari: «Мубодила» → «Ба экрани асосӣ».':'Бе интернет ҳам кор мекунад ва ҳамчун барномаи ҷудо кушода мешавад.'}</div></div>{i.can&&<button className="btn warm press" onClick={i.install}><Download size={18}/>Насб</button>}</section>)}

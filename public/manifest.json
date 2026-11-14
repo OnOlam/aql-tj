@@ -1,0 +1,4 @@
+{"id":"/","name":"Интизоми Мақсаднок","short_name":"Интизом","description":"Вақт, дониш ва одатҳо дар як ҷо","lang":"tg","dir":"ltr","start_url":"/?src=pwa","scope":"/","display":"standalone","background_color":"#071019","theme_color":"#071019","categories":["productivity","education","lifestyle"],
+"icons":[{"src":"/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"},{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}],
+"shortcuts":[{"name":"Вазифаҳо","url":"/?go=tasks"},{"name":"Дониш","url":"/?go=know"},{"name":"Таймер","url":"/?go=timer"}],
+"screenshots":[{"src":"/screenshots/phone.png","sizes":"780x1688","type":"image/png","form_factor":"narrow","label":"Асосӣ"},{"src":"/screenshots/desktop.png","sizes":"1280x800","type":"image/png","form_factor":"wide","label":"Версияи компютер"}]}

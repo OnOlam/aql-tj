@@ -1,0 +1,11 @@
+import {useEffect,useState} from 'react'; import {Count} from '../ui'; import {cloudOn,loadGov} from '../services/cloud'
+const DEMO={users:1248,active:152,tasks:3410,pomo:880,pages:12040,cities:{Душанбе:412,Хуҷанд:286,Кӯлоб:143,Бохтар:121,Хоруғ:64,Истаравшан:58} as any,trend:[40,52,48,65,71,68,90,84,102,118,110,131,140,152]}
+export default function Gov(){const [g,setG]=useState<any>(cloudOn?null:DEMO);const [err,setErr]=useState(false)
+useEffect(()=>{if(cloudOn)loadGov().then(setG).catch(()=>setErr(true))},[])
+const demo=!cloudOn||err,d=g||(err?DEMO:null);if(!d)return<div className="card mu">Бор шуда истодааст…</div>
+const mx=Math.max(1,...d.trend),pts=d.trend.map((v:number,i:number)=>`${i*(300/13)},${90-v/mx*80}`).join(' '),cs=Object.entries(d.cities).sort((a:any,b:any)=>b[1]-a[1]),cm=Math.max(1,...cs.map((c:any)=>c[1]))
+return(<div className="bento three stg">{demo&&<div className="card span2" style={{borderColor:'var(--apri)'}}><b>Намоиш</b><p className="mu" style={{margin:'6px 0 0'}}>{err?'Пайвастшавӣ ба сервер ғайриимкон аст. ':''}Рақамҳои зерин намунавӣ мебошанд. Пас аз пайвасти Firebase маълумоти воқеии беном нишон дода мешавад.</p></div>}
+<div className="card"><div className="mu sm">Истифодабарандагон</div><div style={{fontSize:36,fontFamily:'var(--serif)',fontWeight:700}}><Count n={d.users}/></div><div className="mu sm">Имрӯз фаъол: <Count n={d.active||0}/></div></div>
+<div className="card"><div className="mu sm">14 рӯз</div><div className="row sp" style={{marginTop:6}}><span>Вазифа</span><b>{d.tasks}</b></div><div className="row sp"><span>Тамаркуз</span><b>{d.pomo}</b></div><div className="row sp"><span>Саҳифаи хондашуда</span><b>{d.pages}</b></div></div>
+<div className="card span2"><h3 style={{marginBottom:10}}>Фаъолият, 14 рӯз</h3><svg viewBox="0 0 300 100" width="100%"><polyline points={pts} fill="none" stroke="var(--apri)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></div>
+<div className="card"><h3 style={{marginBottom:10}}>Шаҳрҳо</h3>{!cs.length&&<p className="mu">Ҳоло маълумот нест.</p>}{cs.map(([c,v]:any)=><div key={c} style={{marginBottom:8}}><div className="row sp sm"><span>{c}</span><span className="mu">{v}</span></div><div className="bar"><i style={{width:v/cm*100+'%'}}/></div></div>)}</div></div>)}

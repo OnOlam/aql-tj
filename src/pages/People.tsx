@@ -1,0 +1,12 @@
+import {useState} from 'react'; import {Plus,Phone,Mail,Send,MapPin,Trash2,Users} from 'lucide-react'
+import {useS} from '../store'; import {tg} from '../i18n/tg'; import {Empty,Head} from '../ui'; import {PersonForm} from '../forms'; import {safe} from '../lib/util'
+const F=[['name','Ном'],['phone','Телефон'],['email','Email'],['telegram','Telegram'],['instagram','Instagram'],['work','Ҷои кор'],['study','Ҷои таҳсил'],['tag','Теғ']]
+export default function People(){const s=useS();const [q,setQ]=useState('');const [add,setAdd]=useState(false);const [d,setD]=useState<any>({city:tg.cities[0],note:''})
+const list=s.people.filter((p:any)=>JSON.stringify(p).toLowerCase().includes(q.toLowerCase()))
+return(<div className="page"><Head t="Одамон" sub={s.people.length+' тамос'} act={<button className="btn warm press" onClick={()=>{setD({city:tg.cities[0],note:''});setAdd(true)}}><Plus size={18}/>{tg.add}</button>}/>
+<input placeholder="Ҷустуҷӯ…" value={q} onChange={e=>setQ(e.target.value)}/>{!list.length&&<Empty icon={Users} text="Тамосҳои муҳимро дар ин ҷо нигоҳ доред."/>}
+<div className="bento three stg">{list.map((p:any)=><div key={p.id} className="card lift"><div className="row"><div style={{width:46,height:46,borderRadius:16,display:'grid',placeItems:'center',background:'linear-gradient(135deg,var(--lapis),var(--em))',color:'#fff',fontWeight:800,fontSize:20}}>{p.name[0]}</div>
+<div className="grow"><b>{p.name}</b><div className="mu sm">{[p.work,p.study].filter(Boolean).join(' · ')}</div></div><button className="ib" aria-label={tg.del} onClick={()=>s.del('people',p.id)}><Trash2 size={16}/></button></div>
+<div className="row wrap" style={{marginTop:12,gap:8}}>{p.phone&&<a className="chip" href={'tel:'+p.phone.replace(/[^\d+]/g,'')}><Phone size={14}/>{p.phone}</a>}{p.email&&<a className="chip" href={'mailto:'+encodeURIComponent(p.email)}><Mail size={14}/>{p.email}</a>}
+{p.telegram&&<a className="chip" target="_blank" rel="noreferrer" href={'https://t.me/'+safe(p.telegram)}><Send size={14}/>{safe(p.telegram)}</a>}{p.instagram&&<a className="chip" target="_blank" rel="noreferrer" href={'https://instagram.com/'+safe(p.instagram)}>@{safe(p.instagram)}</a>}<span className="chip"><MapPin size={14}/>{p.city}</span>{p.tag&&<span className="badge g">#{p.tag}</span>}</div>{p.note&&<p className="mu sm">{p.note}</p>}</div>)}</div>
+{add&&<PersonForm onClose={()=>setAdd(false)}/>}</div>)}
