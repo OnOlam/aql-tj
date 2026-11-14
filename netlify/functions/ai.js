@@ -4,14 +4,11 @@ export const handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method not allowed' };
   }
-
   if (!GROQ_API_KEY) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'AI kaliti topilmadi' }) };
+    return { statusCode: 500, body: JSON.stringify({ error: 'GROQ_API_KEY not set' }) };
   }
-
   try {
-    const { message, context } = JSON.parse(event.body);
-
+    const { text, ctx } = JSON.parse(event.body || '{}');
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -23,26 +20,24 @@ export const handler = async (event) => {
         messages: [
           {
             role: 'system',
-            content: `Sen foydali yordamchisan. Foydalanuvchiga vazifalar, darslar va vaqtni boshqarish bo'yicha qisqa, aniq va foydali maslahatlar ber. ${context || ''}`
+            content: `Sen "Интизоми Мақсаднок" иловасининг маслиҳатчисан. Фойдаланувчига тоҷикӣ жавоб деҳ, кӯтоҳ ва амалӣ бош. Вазъияти фойдалануванда: ${ctx || 'номаълум'}`
           },
-          { role: 'user', content: message }
+          { role: 'user', content: text }
         ],
         temperature: 0.7,
         max_tokens: 1024
       })
     });
-
     const data = await response.json();
-    
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reply: data.choices[0].message.content })
+      body: JSON.stringify({ answer: data.choices[0].message.content })
     };
   } catch (error) {
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: 'AI javob berishda xatolik yuz berdi' })
+      body: JSON.stringify({ error: error.message })
     };
   }
 };
