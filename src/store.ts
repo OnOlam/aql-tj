@@ -2,10 +2,11 @@ import {create} from 'zustand'; import {persist} from 'zustand/middleware'
 import {today,addDays,review,STEPS} from './lib/util'; import {track} from './services/cloud'
 export const COLS=['tasks','notes','knowledge','finance','books','people','pomo','sleep']
 export const uid=()=>Math.random().toString(36).slice(2,10)
-const init={v:2,user:null as any,xp:0,streak:0,lastDay:'',focus:'',theme:'dark',vib:true,notif:false,waterGoal:8,sleepGoal:8,goal:0,
+const init={v:2,user:null as any,owner:null as any,xp:0,streak:0,lastDay:'',focus:'',theme:'dark',vib:true,notif:false,waterGoal:8,sleepGoal:8,goal:0,
 tasks:[],audio:[],notes:[],knowledge:[],finance:[],books:[],people:[],pomo:[],sleep:[],water:{},mood:{}} as any
 export const useS=create<any>()(persist((set,get)=>({...init,
  patch:(p:any)=>set(p),
+ enter:(u:any)=>{const own=u?.guest?'guest':(u?.uid||u?.email||null);if(get().owner===own)return;set({owner:own,tasks:[],audio:[],notes:[],knowledge:[],finance:[],books:[],people:[],pomo:[],sleep:[],water:{},mood:{},xp:0,streak:0,lastDay:'',focus:''})},
  gain:(n:number)=>{const t=today(),s=get();let streak=s.streak;if(s.lastDay!==t)streak=s.lastDay===addDays(t,-1)?s.streak+1:1;set({xp:s.xp+n,streak,lastDay:t})},
  add:(k:string,x:any,xp=0)=>{set((s:any)=>({[k]:[{id:uid(),date:today(),...x},...s[k]]}));if(xp)get().gain(xp)},
  upd:(k:string,id:string,p:any)=>set((s:any)=>({[k]:s[k].map((i:any)=>i.id===id?{...i,...p}:i)})),
