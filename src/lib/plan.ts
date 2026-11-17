@@ -45,7 +45,8 @@ const periodKey = (p: Period): string => p==='day' ? dayKey() : p==='week' ? wee
 
 const usageKey = (f: Feature): string => {
   const plan = currentPlan() as any
-  return `usage-${f}-${periodKey(plan[`${f}Period`])}`
+  const owner = useS.getState().owner || 'anon'
+  return `usage-${owner}-${f}-${periodKey(plan[`${f}Period`])}`
 }
 
 export const used = (f: Feature): number => Number(localStorage.getItem(usageKey(f))||'0')
