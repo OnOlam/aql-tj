@@ -94,34 +94,25 @@ export async function redeemPromo(code: string) {
 
   const promo = promoSnap.data()
   
-  // Muddati o'tganmi?
   if (promo.expiresAt && promo.expiresAt < Date.now()) {
     return { success: false, error: 'Код мӯҳлаташ тамом шуд' }
   }
 
-  // Allaqachon ishlatilganmi?
   if (promo.usedBy && promo.usedBy.includes(u.uid)) {
     return { success: false, error: 'Шумо ин кодро аллакай истифода кардед' }
   }
 
-  // Limit tekshirish
   if (promo.maxUses && promo.currentUses >= promo.maxUses) {
     return { success: false, error: 'Код истифода шуда тамом шуд' }
   }
 
-  // Entitlement yaratish/yangilash
+  // Entitlement yaratish
   const entRef = c.F.doc(c.db, 'entitlements', u.uid)
   await c.F.setDoc(entRef, {
     plan: 'premium',
-    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000, // 30 kun
+    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
     activatedAt: Date.now(),
     promoCode: code,
-  }, { merge: true })
-
-  // Promo'ni yangilash (usedBy + currentUses)
-  await c.F.setDoc(promoRef, {
-    usedBy: c.F.arrayUnion(u.uid),
-    currentUses: c.F.increment(1),
   }, { merge: true })
 
   return { success: true, message: 'Тарифи шумо Премиум ба 30 рӯз навсозӣ шуд!' }
