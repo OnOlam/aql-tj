@@ -78,3 +78,51 @@ export async function getIdToken(): Promise<string | null> {
   const c = await boot()
   return c.auth.currentUser?.getIdToken() || null
 }
+
+// Promo kodni ishlatish
+export async function redeemPromo(code: string) {
+  const c = await boot()
+  const u = c.auth.currentUser
+  if (!u) throw new Error('auth')
+
+  const promoRef = c.F.doc(c.db, 'promos', code)
+  const promoSnap = await c.F.getDoc(promoRef)
+  
+  if (!promoSnap.exists()) {
+    return { success: false, error: 'Код ёфт нашуд' }
+  }
+
+  const promo = promoSnap.data()
+  
+  // Muddati o'tganmi?
+  if (promo.expiresAt && promo.expiresAt < Date.now()) {
+    return { success: false, error: 'Код мӯҳлаташ тамом шуд' }
+  }
+
+  // Allaqachon ishlatilganmi?
+  if (promo.usedBy && promo.usedBy.includes(u.uid)) {
+    return { success: false, error: 'Шумо ин кодро аллакай истифода кардед' }
+  }
+
+  // Limit tekshirish
+  if (promo.maxUses && promo.currentUses >= promo.maxUses) {
+    return { success: false, error: 'Код истифода шуда тамом шуд' }
+  }
+
+  // Entitlement yaratish/yangilash
+  const entRef = c.F.doc(c.db, 'entitlements', u.uid)
+  await c.F.setDoc(entRef, {
+    plan: 'premium',
+    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000, // 30 kun
+    activatedAt: Date.now(),
+    promoCode: code,
+  }, { merge: true })
+
+  // Promo'ni yangilash (usedBy + currentUses)
+  await c.F.setDoc(promoRef, {
+    usedBy: c.F.arrayUnion(u.uid),
+    currentUses: c.F.increment(1),
+  }, { merge: true })
+
+  return { success: true, message: 'Тарифи шумо Премиум ба 30 рӯз навсозӣ шуд!' }
+}
