@@ -30,7 +30,7 @@ export default function Home({go}:any){
   <section className="card lift span2 full" style={{cursor:'pointer'}} onClick={()=>go('stats')}>
     <div className="row sp">
       <div>
-        <div className="mu sm">Тоҷикистон имрӯз</div>
+        <div className="mu sm">Истифодабарандагони фаъол (30 рӯз)</div>
         <div style={{fontSize:28,fontFamily:'var(--serif)',fontWeight:700}}>{fmt(stats.active||0)} фаъол</div>
       </div>
       <div className="row">
