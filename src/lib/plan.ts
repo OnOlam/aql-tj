@@ -1,14 +1,9 @@
-import {useEffect, useState} from 'react'
-import {useS} from '../store'
-
-// Tariflar (plans kolleksiyasidan o'qiladi, keyin cache)
 export type PlanId = 'free' | 'premium'
 export type Period = 'day' | 'week' | 'total'
 export type Feature = 'ai' | 'people' | 'notes' | 'tasks' | 'know' | 'library'
 
 export interface Plan {
-  name: string
-  price: number
+  name: string; price: number
   aiN: number; aiPeriod: Period
   peopleN: number; peoplePeriod: Period
   notesN: number; notesPeriod: Period
@@ -17,7 +12,6 @@ export interface Plan {
   libraryN: number; libraryPeriod: Period
 }
 
-// Default plans (agar Firestore'dan o'qib bo'lmasa)
 const DEFAULTS: Record<PlanId, Plan> = {
   free: {name:'Ройгон',price:0,aiN:5,aiPeriod:'day',peopleN:50,peoplePeriod:'total',
          notesN:5,notesPeriod:'day',tasksN:10,tasksPeriod:'day',
@@ -27,10 +21,9 @@ const DEFAULTS: Record<PlanId, Plan> = {
             knowN:-1,knowPeriod:'week',libraryN:-1,libraryPeriod:'total'},
 }
 
-// Hozirgi foydalanuvchining tarifi (hozircha har doim free, keyin entitlements'dan o'qiladi)
+// Hozircha har doim free. Faza 2'da entitlements/{uid} dan o'qiladi.
 export const currentPlan = (): Plan => DEFAULTS.free
 
-// Davr kaliti: day=2026-11-17, week=2026-W47
 const dayKey = (): string => {
   const d = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
   return d.toISOString().slice(0,10)
@@ -43,44 +36,26 @@ const weekKey = (): string => {
 }
 const periodKey = (p: Period): string => p==='day' ? dayKey() : p==='week' ? weekKey() : 'total'
 
-// Hisoblagich kaliti
 const usageKey = (f: Feature): string => {
-  const plan = currentPlan()
-  const period = (plan as any)[`${f}Period`] as Period
-  return `usage-${f}-${periodKey(period)}`
+  const plan = currentPlan() as any
+  return `usage-${f}-${periodKey(plan[`${f}Period`])}`
 }
 
-// Qancha ishlatildi
-export const used = (f: Feature): number => {
-  const k = usageKey(f)
-  return Number(localStorage.getItem(k) || '0')
+export const used = (f: Feature): number => Number(localStorage.getItem(usageKey(f))||'0')
+
+export const limitOf = (f: Feature): number => {
+  const plan = currentPlan() as any
+  return plan[`${f}N`]
 }
 
-// Qancha qoldi (-1 = cheksiz)
 export const remaining = (f: Feature): number => {
-  const plan = currentPlan()
-  const n = (plan as any)[`${f}N`] as number
-  if (n < 0) return -1 // cheksiz
+  const n = limitOf(f)
+  if (n < 0) return -1
   return Math.max(0, n - used(f))
 }
 
-// Limit tugadimi?
 export const isBlocked = (f: Feature): boolean => remaining(f) === 0
 
-// Ishlatishni qayd etish
-export const incrementUsage = (f: Feature): number => {
-  const k = usageKey(f)
-  const n = used(f) + 1
-  localStorage.setItem(k, String(n))
-  return n
-}
-
-// React hook — qayta render uchun
-export const useRemaining = (f: Feature): number => {
-  const [r, setR] = useState(remaining(f))
-  useEffect(() => {
-    const id = setInterval(() => setR(remaining(f)), 1000)
-    return () => clearInterval(id)
-  }, [f])
-  return r
+export const incrementUsage = (f: Feature): void => {
+  localStorage.setItem(usageKey(f), String(used(f)+1))
 }
