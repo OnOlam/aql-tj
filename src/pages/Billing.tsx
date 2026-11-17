@@ -2,7 +2,7 @@ import {useState} from 'react'
 import {Check, Crown, Zap} from 'lucide-react'
 import {useS} from '../store'
 import {Head} from '../ui'
-import {limitOf, used, type Feature} from '../lib/plan'
+import {limitOf, used, DEFAULTS, type Feature} from '../lib/plan'
 import {redeemPromo} from '../services/cloud'
 
 const FEATURES = [
