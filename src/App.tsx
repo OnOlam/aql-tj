@@ -1,7 +1,7 @@
 import {useState,useEffect} from 'react'; import {Home as HomeI,ListTodo,Brain,BarChart3,Plus,Sparkles,StickyNote,Wallet,Droplets,Users,Timer,ChevronLeft,User,Sun,Moon} from 'lucide-react'
 import {useS} from './store'; import {tg} from './i18n/tg'; import {TOOLS} from './pages/Home'; import {vib} from './lib/fx'
 import Auth from './pages/Auth'; import Home from './pages/Home'; import Tasks from './pages/Tasks'; import Know from './pages/Know'; import Notes from './pages/Notes'; import Stats from './pages/Stats'
-import Profile from './pages/Profile'; import AI from './pages/AI'; import Fin from './pages/Fin'; import People from './pages/People'; import Library from './pages/Library'; import Methods from './pages/Methods'
+import Profile from './pages/Profile'; import AI from './pages/AI'; import Fin from './pages/Fin'; import People from './pages/People'; import Library from './pages/Library'; import Billing from './pages/Billing'; import Methods from './pages/Methods'
 import {Logo,Atlas} from './ui'; import {cloudOn,currentUser,pullState,pushState,track} from './services/cloud'; import {snapshot} from './store'; import {Calendar,TimerPage,Trackers} from './pages/Time'; import {TaskForm,KnowForm,NoteForm,FinForm,PersonForm} from './forms'; import {today} from './lib/util'; import {UpgradeModal} from './lib/UpgradeModal'
 const TABS=[['home',tg.home,HomeI],['tasks',tg.tasks,ListTodo],null,['know',tg.know,Brain],['stats',tg.stats,BarChart3]] as any[]
 const TITLES:any={home:tg.home,tasks:tg.tasks,know:tg.know,stats:tg.stats,notes:tg.notes,calendar:'Тақвим',timer:'Таймер',trackers:'Пайгирҳо',library:'Китоб ва аудио',fin:tg.fin,people:'Одамон',methods:'Усулҳо',ai:tg.ai,profile:tg.profile}
