@@ -34,3 +34,9 @@ export async function loadGov(){const c=await boot(),days=[...Array(14)].map((_,
  const [meta,...ss]=await Promise.all([c.F.getDoc(c.F.doc(c.db,'analytics_meta','global')),...days.map(d=>c.F.getDoc(c.F.doc(c.db,'analytics_daily',d)))]);const cities:any={};let tasks=0,pomo=0,pages=0
  const trend=ss.map((s:any)=>{const x=s.exists()?s.data():{};tasks+=x.tasks||0;pomo+=x.pomo||0;pages+=x.pages||0;for(const k in x.cities||{})cities[k]=(cities[k]||0)+x.cities[k];return x.active||0})
  return{users:meta.exists()?meta.data().users||0:0,active:trend[13],tasks,pomo,pages,cities,trend}}
+// Foydalanuvchining tarif huquqini o'qish
+export async function getEntitlement(uid: string) {
+  const c = await boot()
+  const doc = await c.F.getDoc(c.F.doc(c.db, 'entitlements', uid))
+  return doc.exists() ? doc.data() : { plan: 'free', expiresAt: null }
+}
