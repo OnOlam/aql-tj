@@ -19,27 +19,30 @@ export default function AI(){
   useEffect(()=>{end.current?.scrollIntoView({behavior:'smooth'})},[m])
 
   const ask=async(text:string,local?:string)=>{
-    if(!text.trim())return
-    if(isGuest)return
-    setQ('');setM(x=>[...x,{r:'u',t:text}]);setB(true);let ans=local||report(s,1)
-    if(!local&&AI_URL&&navigator.onLine){try{
-      const ctx=`Вазифа:${s.tasks.filter((x:any)=>!x.done).length}, иҷрошуда:${s.tasks.filter((x:any)=>x.done).length}, дониш:${s.knowledge.length}, об:${s.water[today()]||0}, пайгирӣ:${s.streak}, XP:${s.xp}`
-      const token = await getIdToken()
-      if(!token){setM(x=>[...x,{r:'a',t:'Токен олинмади. Қайта ворид шавед.'}]);setB(false);return}
-      const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({text,ctx})})
-      const j=await r.json()
-      if(r.status===429){
-        setM(x=>[...x,{r:'a',t:`Шумо имрӯз ҳадди ройгонро (${j.limit||5} савол) тамом кардед. Тарифро навсозӣ кунед.`}])
-      }else if(j.error){
-        setM(x=>[...x,{r:'a',t:j.error}])
-      }else{
-        ans=j.answer||ans
-        if(j.used!==undefined)setUsed(j.used)
-        if(j.limit!==undefined)setLimit(j.limit)
-      }
-    }catch(e){setM(x=>[...x,{r:'a',t:'Хатогӣ: '+(e as Error).message}])}}
-    setM(x=>[...x,{r:'a',t:ans}]);setB(false)
+  if(!text.trim())return
+  if(isGuest)return
+  const rem=remaining('ai')
+  if(!local&&rem<=0){
+    setM(x=>[...x,{r:'a',t:'Шумо имрӯз ҳадди ройгонро (5 савол) тамом кардед. Тарифро навсозӣ кунед.'}])
+    return
   }
+  setQ('');setM(x=>[...x,{r:'u',t:text}]);setB(true);let ans=local||report(s,1)
+  if(!local&&AI_URL&&navigator.onLine){try{
+    const ctx=`Вазифа:${s.tasks.filter((x:any)=>!x.done).length}, иҷрошуда:${s.tasks.filter((x:any)=>x.done).length}, дониш:${s.knowledge.length}, об:${s.water[today()]||0}, пайгирӣ:${s.streak}, XP:${s.xp}`
+    const token = await getIdToken()
+    const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({text,ctx})})
+    const j=await r.json()
+    if(j.error){
+      setM(x=>[...x,{r:'a',t:j.error}])
+    }else if(j.answer){
+      ans=j.answer
+      incrementUsage('ai')
+    }else{
+      setM(x=>[...x,{r:'a',t:'Ҷавоб холи омад. Дубора кӯшиш кунед.'}])
+    }
+  }catch(e){setM(x=>[...x,{r:'a',t:'Хатогӣ: '+(e as Error).message}])}}
+  setM(x=>[...x,{r:'a',t:ans}]);setB(false);setUsed(used+1)
+}
 
   if(isGuest){
     return(<div className="page" style={{maxWidth:760}}>
