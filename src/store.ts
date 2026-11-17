@@ -5,7 +5,7 @@ export const COLS=['tasks','notes','knowledge','finance','books','people','pomo'
 export const uid=()=>Math.random().toString(36).slice(2,10)
 // Qaysi kolleksiya qaysi limit bilan bog'langan (qolganlari cheksiz)
 const LIM:any={tasks:'tasks',notes:'notes',people:'people',books:'library'}
-const init={v:2,user:null as any,owner:null as any,upgrade:null as any,xp:0,streak:0,lastDay:'',focus:'',theme:'dark',vib:true,notif:false,waterGoal:8,sleepGoal:8,goal:0,
+const init={v:2,user:null as any,owner:null as any,upgrade:null as any,plan:'free' as 'free'|'premium',planExpires:null as number|null,xp:0,streak:0,lastDay:'',focus:'',theme:'dark',vib:true,notif:false,waterGoal:8,sleepGoal:8,goal:0,
 tasks:[],audio:[],notes:[],knowledge:[],finance:[],books:[],people:[],pomo:[],sleep:[],water:{},mood:{}} as any
 export const useS=create<any>()(persist((set,get)=>({...init,
  patch:(p:any)=>set(p),
