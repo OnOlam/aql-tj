@@ -29,7 +29,8 @@ export default function AI(){
     setQ('');setM(x=>[...x,{r:'u',t:text}]);setB(true);let ans=local||report(s,1)
     if(!local&&AI_URL&&navigator.onLine){try{
       const ctx=`Вазифа:${s.tasks.filter((x:any)=>!x.done).length}, иҷрошуда:${s.tasks.filter((x:any)=>x.done).length}, дониш:${s.knowledge.length}, об:${s.water[today()]||0}, пайгирӣ:${s.streak}, XP:${s.xp}`
-      const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,ctx})});const j=await r.json();ans=j.answer||ans
+      const token = await import('firebase/auth').then(m => m.getAuth().currentUser?.getIdToken())
+      const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({text,ctx})});const j=await r.json();ans=j.answer||ans
       if(j.answer)addUsed()
     }catch{}}
     setM(x=>[...x,{r:'a',t:ans}]);setB(false);setUsed(getUsed())
