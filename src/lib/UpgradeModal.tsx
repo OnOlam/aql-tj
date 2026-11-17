@@ -24,7 +24,7 @@ export function UpgradeModal({feature,onClose}:{feature:Feature;onClose:()=>void
         <p style={{margin:0,opacity:.8,fontSize:14}}>{m.d(lim)}</p>
         {feature!=='library'&&<p className="sm mu" style={{margin:'8px 0 0'}}>Ҳадаф: {lim} · Истифодашуда: {lim-(remaining(feature)<0?0:remaining(feature))}</p>}
       </div>
-      <button className="btn warm lg block press" onClick={()=>{onClose();alert('Ба зудӣ имконияти пардохт пайваст мешавад. Ҳоло барои озмоишгоҳон коди тахфиф истифода мешавад.')}}>Тарифро навсозӣ кунед</button>
+      <button className="btn warm lg block press" onClick={()=>{onClose();useS.getState().patch({page:'billing'})}}>Тарифро навсозӣ кунед</button>
       <button className="btn block press" style={{background:'transparent',color:'#fff',opacity:.7,marginTop:6}} onClick={onClose}>Бозгашт</button>
     </div>
   </div>)
