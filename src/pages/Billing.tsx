@@ -6,13 +6,13 @@ import {Head} from '../ui'
 import {limitOf, used, remaining, type Feature} from '../lib/plan'
 import {redeemPromo} from '../services/cloud'
 
-const FEATURES: {key: Feature; label: string}[] = [
-  {key: 'ai', label: 'AI Маслиҳатчӣ'},
-  {key: 'people', label: 'Одамон'},
-  {key: 'notes', label: 'Ёддошт'},
-  {key: 'tasks', label: 'Вазифаҳо'},
-  {key: 'know', label: 'Дониш'},
-  {key: 'library', label: 'Китоб ва аудио'},
+const FEATURES: {key: Feature; label: string; period: 'day' | 'week' | 'total'}[] = [
+  {key: 'ai', label: 'AI Маслиҳатчӣ', period: 'day'},
+  {key: 'people', label: 'Одамон', period: 'total'},
+  {key: 'notes', label: 'Ёддошт', period: 'day'},
+  {key: 'tasks', label: 'Вазифаҳо', period: 'day'},
+  {key: 'know', label: 'Дониш', period: 'week'},
+  {key: 'library', label: 'Китоб ва аудио', period: 'total'},
 ]
 
 const PERIOD_LABEL: any = {day: 'дар рӯз', week: 'дар ҳафта', total: 'ҷамъ'}
@@ -91,7 +91,7 @@ export default function Billing() {
                 <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                   <span style={{fontSize: 14}}>{f.label}</span>
                   <span style={{fontSize: 13, opacity: 0.8}}>
-                    {isUnlimited ? '♾️' : `${u}/${lim} ${PERIOD_LABEL[(f as any).period || 'day']}`}
+                    {isUnlimited ? '♾️' : `${u}/${lim} ${PERIOD_LABEL[f.period]}`}
                   </span>
                 </li>
               )
