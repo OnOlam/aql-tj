@@ -1,20 +1,19 @@
 import {useState,useRef,useEffect} from 'react'; import {Send,Lock} from 'lucide-react'
 import {useS} from '../store'; import {tg} from '../i18n/tg'; import {Head} from '../ui'; import {today,addDays} from '../lib/util'
+import {getIdToken} from '../services/cloud'
+import {remaining} from '../lib/plan'
+
 function report(s:any,days:number){const ds=[...Array(days)].map((_,i)=>addDays(today(),-i)),done=s.tasks.filter((x:any)=>ds.includes(x.doneAt)).length,left=s.tasks.filter((x:any)=>!x.done).length,late=s.tasks.filter((x:any)=>!x.done&&x.due&&x.due<today()).length
 const w=ds.reduce((n,d)=>n+(s.water[d]||0),0),due=s.knowledge.filter((k:any)=>k.nextReview<=today()).length,sl=s.sleep.filter((x:any)=>ds.includes(x.date)),av=sl.length?(sl.reduce((n:number,x:any)=>n+x.min,0)/sl.length/60).toFixed(1):null,r=[]
 r.push(`${days===1?'Имрӯз':'Дар '+days+' рӯз'}: ${done} вазифа иҷро шуд, ${left} боқӣ мондааст.`);if(late)r.push(`Вазифаҳои гузашта: ${late}. Аввал онҳоро ба охир расонед.`);if(due)r.push(`Барои такрор ${due} навиштаи Дониш омода аст.`)
 r.push(`Об: ${w} стакан${w<s.waterGoal*days?'. Каме бештар нӯшед.':'. Аъло!'}`);if(av)r.push(`Хоби миёна: ${av} соат${+av<s.sleepGoal?'. Барои ҳадафи '+s.sleepGoal+' соат барвақттар бихобед.':'.'}`);if(s.streak>=3)r.push(`Пайгирӣ: ${s.streak} рӯз. Давом диҳед!`);return r.join('\n')}
 
 const AI_URL=import.meta.env.VITE_AI_URL as string|undefined
-const FREE_LIMIT=5
-const usageKey=()=>'ai-used-'+today()
-const getUsed=()=>Number(localStorage.getItem(usageKey())||0)
-const addUsed=()=>{const k=usageKey(),n=getUsed()+1;localStorage.setItem(k,String(n));return n}
 
 export default function AI(){
   const s=useS();const isGuest=s.user?.guest
-  const [used,setUsed]=useState(getUsed())
-  const remaining=Math.max(0,FREE_LIMIT-used)
+  const [used,setUsed]=useState(0)
+  const [limit,setLimit]=useState(5)
   const [m,setM]=useState<any[]>([{r:'a',t:'Салом! Ман маслиҳатчии шумо ҳастам.\n'+report(s,1)}]);
   const [q,setQ]=useState('');const [busy,setB]=useState(false);const end=useRef<HTMLDivElement>(null)
   useEffect(()=>{end.current?.scrollIntoView({behavior:'smooth'})},[m])
@@ -22,21 +21,26 @@ export default function AI(){
   const ask=async(text:string,local?:string)=>{
     if(!text.trim())return
     if(isGuest)return
-    if(!local&&remaining<=0){
-      setM(x=>[...x,{r:'a',t:'Шумо имрӯз ҳадди ройгонро (5 савол) тамом кардед.\nБарои давом додан тарифро навсозӣ кунед.'}])
-      return
-    }
     setQ('');setM(x=>[...x,{r:'u',t:text}]);setB(true);let ans=local||report(s,1)
     if(!local&&AI_URL&&navigator.onLine){try{
       const ctx=`Вазифа:${s.tasks.filter((x:any)=>!x.done).length}, иҷрошуда:${s.tasks.filter((x:any)=>x.done).length}, дониш:${s.knowledge.length}, об:${s.water[today()]||0}, пайгирӣ:${s.streak}, XP:${s.xp}`
-      const token = await import('firebase/auth').then(m => m.getAuth().currentUser?.getIdToken())
-      const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({text,ctx})});const j=await r.json();ans=j.answer||ans
-      if(j.answer)addUsed()
-    }catch{}}
-    setM(x=>[...x,{r:'a',t:ans}]);setB(false);setUsed(getUsed())
+      const token = await getIdToken()
+      if(!token){setM(x=>[...x,{r:'a',t:'Токен олинмади. Қайта ворид шавед.'}]);setB(false);return}
+      const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({text,ctx})})
+      const j=await r.json()
+      if(r.status===429){
+        setM(x=>[...x,{r:'a',t:`Шумо имрӯз ҳадди ройгонро (${j.limit||5} савол) тамом кардед. Тарифро навсозӣ кунед.`}])
+      }else if(j.error){
+        setM(x=>[...x,{r:'a',t:j.error}])
+      }else{
+        ans=j.answer||ans
+        if(j.used!==undefined)setUsed(j.used)
+        if(j.limit!==undefined)setLimit(j.limit)
+      }
+    }catch(e){setM(x=>[...x,{r:'a',t:'Хатогӣ: '+(e as Error).message}])}}
+    setM(x=>[...x,{r:'a',t:ans}]);setB(false)
   }
 
-  // 🔒 Mehmon uchun qulf ekrani
   if(isGuest){
     return(<div className="page" style={{maxWidth:760}}>
       <Head t={tg.ai} sub="Баста шудааст"/>
@@ -54,7 +58,7 @@ export default function AI(){
   return(<div className="page" style={{maxWidth:760}}>
     <Head t={tg.ai} sub={AI_URL?'Ҳолати онлайн':'Ҳолати оффлайн (қоидавӣ)'}/>
     <div style={{textAlign:'center',margin:'-8px 0 12px',fontSize:13,opacity:.75}}>
-      Имрӯз: <b style={{color:remaining>0?'#2fd1a8':'#ee6a58'}}>{used}</b> / {FREE_LIMIT} савол · боқӣ: <b>{remaining}</b>
+      Имрӯз: <b style={{color:used<limit?'#2fd1a8':'#ee6a58'}}>{used}</b> / {limit} савол
     </div>
     <div className="row scr" style={{marginBottom:14}}>
       <button className="chip press" onClick={()=>ask('Ҳисоботи рӯз',report(s,1))}>Ҳисоботи рӯз</button>
@@ -62,8 +66,8 @@ export default function AI(){
     </div>
     <div>{m.map((b,i)=><div key={i} className={'bub '+b.r}>{b.t}</div>)}{busy&&<div className="bub a">…</div>}<div ref={end}/></div>
     <div className="row" style={{position:'sticky',bottom:0,paddingTop:8}}>
-      <input style={{margin:0}} placeholder={remaining>0?'Савол диҳед':'Лимити имрӯза тамом шуд...'} value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&ask(q)} disabled={remaining<=0}/>
-      <button className="btn warm press" aria-label="Фиристодан" onClick={()=>ask(q)} disabled={remaining<=0}><Send size={18}/></button>
+      <input style={{margin:0}} placeholder="Савол диҳед…" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&ask(q)} disabled={busy}/>
+      <button className="btn warm press" aria-label="Фиристодан" onClick={()=>ask(q)} disabled={busy}><Send size={18}/></button>
     </div>
   </div>)
 }
