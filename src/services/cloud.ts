@@ -30,10 +30,43 @@ export function track(k:string,n=1){if(!cloudOn||n<=0)return;pend[k]=(pend[k]||0
 async function flush(){const c=await boot();if(!c.auth.currentUser)return;const p={...pend};for(const k in pend)delete pend[k]
  const city=JSON.parse(localStorage.getItem('imo-state')||'{}').state?.user?.city||'—',I=c.F.increment,d:any={};if(p.open){d.active=I(p.open);d.cities={[city]:I(p.open)}};if(p.tasks)d.tasks=I(p.tasks);if(p.pomo)d.pomo=I(p.pomo);if(p.pages)d.pages=I(p.pages)
  try{await c.F.setDoc(c.F.doc(c.db,'analytics_daily',iso()),d,{merge:true})}catch{}}
-export async function loadGov(){const c=await boot(),days=[...Array(14)].map((_,i)=>{const x=new Date(Date.now()-new Date().getTimezoneOffset()*6e4);x.setDate(x.getDate()-13+i);return x.toISOString().slice(0,10)})
- const [meta,...ss]=await Promise.all([c.F.getDoc(c.F.doc(c.db,'analytics_meta','global')),...days.map(d=>c.F.getDoc(c.F.doc(c.db,'analytics_daily',d)))]);const cities:any={};let tasks=0,pomo=0,pages=0
- const trend=ss.map((s:any)=>{const x=s.exists()?s.data():{};tasks+=x.tasks||0;pomo+=x.pomo||0;pages+=x.pages||0;for(const k in x.cities||{})cities[k]=(cities[k]||0)+x.cities[k];return x.active||0})
- return{users:meta.exists()?meta.data().users||0:0,active:trend[13],tasks,pomo,pages,cities,trend}}
+export async function loadGov() {
+  const c = await boot()
+  // 30 рӯзи охирро ҳисоб мекунем
+  const days = [...Array(30)].map((_, i) => {
+    const x = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4)
+    x.setDate(x.getDate() - 29 + i)
+    return x.toISOString().slice(0, 10)
+  })
+  
+  // Ҳамаи санаҳои 30 рӯзаро аз Firestore мехонем
+  const ss = await Promise.all(days.map(d => c.F.getDoc(c.F.doc(c.db, 'analytics_daily', d))))
+  
+  const cities: any = {}
+  let tasks = 0, pomo = 0, pages = 0, active = 0
+  
+  ss.forEach((s: any) => {
+    const x = s.exists() ? s.data() : {}
+    tasks += x.tasks || 0
+    pomo += x.pomo || 0
+    pages += x.pages || 0
+    active += x.active || 0 // Ҷамъи истифодабарандагони фаъоли ҳар рӯз
+    
+    for (const k in x.cities || {}) {
+      cities[k] = (cities[k] || 0) + x.cities[k]
+    }
+  })
+  
+  return {
+    users: active, // Рақами умумии фаъол дар 30 рӯз
+    active,
+    tasks,
+    pomo,
+    pages,
+    cities,
+    trend: ss.map(s => s.exists() ? s.data().active || 0 : 0)
+  }
+}
 // Foydalanuvchining tarif huquqini o'qish
 export async function getEntitlement(uid: string) {
   const c = await boot()
