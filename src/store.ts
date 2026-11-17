@@ -11,9 +11,14 @@ export const useS=create<any>()(persist((set,get)=>({...init,
  patch:(p:any)=>set(p),
  enter:(u:any)=>{const own=u?.guest?'guest':(u?.uid||u?.email||null);if(get().owner===own)return;set({owner:own,upgrade:null,tasks:[],audio:[],notes:[],knowledge:[],finance:[],books:[],people:[],pomo:[],sleep:[],water:{},mood:{},xp:0,streak:0,lastDay:'',focus:''})},
  gain:(n:number)=>{const t=today(),s=get();let streak=s.streak;if(s.lastDay!==t)streak=s.lastDay===addDays(t,-1)?s.streak+1:1;set({xp:s.xp+n,streak,lastDay:t})},
- add:(k:string,x:any,xp=0)=>{const f=LIM[k] as Feature|undefined
+ add:(k:string,x:any,xp=0)=>{
+  const f=LIM[k] as Feature|undefined
   if(f&&isBlocked(f)){set({upgrade:{feature:f}});return false}
-  set((s:any)=>({[k]:[{id:uid(),date:today(),...x},...s[k]]}));if(f)incrementUsage(f);if(xp)get().gain(xp);return true},
+  set((s:any)=>({[k]:[{id:uid(),date:today(),...x},...s[k]]}))
+  if(f)incrementUsage(f)
+  if(xp)get().gain(xp)
+  return true
+},
  upd:(k:string,id:string,p:any)=>set((s:any)=>({[k]:s[k].map((i:any)=>i.id===id?{...i,...p}:i)})),
  del:(k:string,id:string)=>set((s:any)=>({[k]:s[k].filter((i:any)=>i.id!==id)})),
  toggleTask:(id:string)=>{const t=get().tasks.find((x:any)=>x.id===id);if(!t)return;get().upd('tasks',id,{done:!t.done,doneAt:t.done?null:today()});if(!t.done){get().gain(t.important?15:10);track('tasks')}},
