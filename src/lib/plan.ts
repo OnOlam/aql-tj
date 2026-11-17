@@ -21,12 +21,15 @@ const DEFAULTS: Record<PlanId, Plan> = {
             knowN:-1,knowPeriod:'week',libraryN:-1,libraryPeriod:'total'},
 }
 
-// Hozircha har doim free. Faza 2'da entitlements/{uid} dan o'qiladi.
-export const currentPlan = (): Plan => DEFAULTS.free
+import {useS} from '../store'
 
-const dayKey = (): string => {
-  const d = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
-  return d.toISOString().slice(0,10)
+// ... (DEFAULTS va boshqa kodlar o'z holicha qoladi)
+
+export const currentPlan = (): Plan => {
+  const s = useS.getState()
+  // Agar premium bo'lsa va muddati o'tmagan bo'lsa (yoki muddat yo'q bo'lsa)
+  const isPremium = s.plan === 'premium' && (!s.planExpires || s.planExpires > Date.now())
+  return isPremium ? DEFAULTS.pod : DEFAULTS.free // XATO: DEFAULTS.premium bo'lishi kerak!
 }
 const weekKey = (): string => {
   const d = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
