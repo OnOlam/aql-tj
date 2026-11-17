@@ -50,16 +50,11 @@ export default function AI() {
     end.current?.scrollIntoView({behavior: 'smooth'})
   }, [m])
 
-  const ask = async (text: string, local?: string) => {
+    const ask = async (text: string, local?: string) => {
     if (!text.trim()) return
     if (isGuest) return
     
-    const rem = remaining('ai')
-    if (!local && rem <= 0) {
-      setM(x => [...x, {r: 'a', t: `Шумо имрӯз ҳадди ройгонро (${limit} савол) тамом кардед. Тарифро навсозӣ кунед.`}])
-      return
-    }
-
+    // Server limitni tekshirish uchun oldindan so'ramaymiz, server o'zi javobda limitni qaytaradi
     setQ('')
     setM(x => [...x, {r: 'u', t: text}])
     setB(true)
@@ -76,11 +71,15 @@ export default function AI() {
         })
         const j = await r.json()
         
-        if (j.error) {
+        if (r.status === 429) {
+          setM(x => [...x, {r: 'a', t: `Шумо имрӯз ҳадди ройгонро (${j.limit} савол) тамом кардед. Тарифро навсозӣ кунед.`}])
+          setUsed(j.used) // Server aytgan raqamni ko'rsatamiz
+        } else if (j.error) {
           setM(x => [...x, {r: 'a', t: j.error}])
         } else if (j.answer) {
           ans = j.answer
-          incrementUsage('ai') // Faqat muvaffaqiyatli javobda hisoblagichni oshiramiz
+          // ✅ MUHIM: incrementUsage('ai') O'CHIRILDI. Hisobni server yuritadi!
+          if (j.used !== undefined) setUsed(j.used)
         } else {
           setM(x => [...x, {r: 'a', t: 'Ҷавоб холи омад. Дубора кӯшиш кунед.'}])
         }
@@ -91,7 +90,6 @@ export default function AI() {
 
     setM(x => [...x, {r: 'a', t: ans}])
     setB(false)
-    // ❌ setUsed(used + 1) o'chirildi, chunki yuqoridagi useEffect buni avtomatik va to'g'ri qiladi
   }
 
   if (isGuest) {
