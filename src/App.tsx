@@ -9,7 +9,15 @@ export default function App(){const s=useS();const [page,setPage]=useState(()=>{
 useEffect(()=>{document.documentElement.dataset.theme=s.theme},[s.theme])
 useEffect(()=>{const i=setInterval(()=>{const d=new Date();if(s.notif&&d.getHours()===20&&d.getMinutes()===0&&'Notification' in window&&Notification.permission==='granted'&&s.tasks.some((x:any)=>!x.done&&(!x.due||x.due<=today())))new Notification('Интизоми Мақсаднок: вазифаҳои имрӯз боқӣ мондаанд')},60000);return()=>clearInterval(i)},[s.notif,s.tasks])
 useEffect(()=>{if(!cloudOn||!s.user?.uid)return;let t:any,off=false;(async()=>{const u=await currentUser();if(!u){s.patch({user:null});return}
- try{const c=await pullState();if(c)useS.getState().merge(c);await pushState(snapshot(useS.getState()))}catch{}
+ try{
+   // 1. Entitlement'ni yuklash
+   const {getEntitlement} = await import('./services/cloud')
+   const ent = await getEntitlement(u.uid)
+   useS.getState().patch({ plan: ent.plan || 'free', planExpires: ent.expiresAt || null })
+   
+   // 2. Holatni sinxronlash
+   const c=await pullState();if(c)useS.getState().merge(c);await pushState(snapshot(useS.getState()))
+ }catch{}
  if(localStorage.getItem('imo-open')!==today()){localStorage.setItem('imo-open',today());track('open')}})()
  const un=useS.subscribe(()=>{clearTimeout(t);t=setTimeout(()=>pushState(snapshot(useS.getState())).catch(()=>{}),8000)});return()=>{off=true;un();clearTimeout(t)}},[s.user?.uid])
 const go=(p:string)=>{setPage(p);setFan(false)}
