@@ -1,3 +1,5 @@
+import {useS} from '../store'
+
 export type PlanId = 'free' | 'premium'
 export type Period = 'day' | 'week' | 'total'
 export type Feature = 'ai' | 'people' | 'notes' | 'tasks' | 'know' | 'library'
@@ -21,21 +23,24 @@ const DEFAULTS: Record<PlanId, Plan> = {
             knowN:-1,knowPeriod:'week',libraryN:-1,libraryPeriod:'total'},
 }
 
-import {useS} from '../store'
-
-// ... (DEFAULTS va boshqa kodlar o'z holicha qoladi)
-
 export const currentPlan = (): Plan => {
   const s = useS.getState()
   const isPremium = s.plan === 'premium' && (!s.planExpires || s.planExpires > Date.now())
   return isPremium ? DEFAULTS.premium : DEFAULTS.free
 }
+
+const dayKey = (): string => {
+  const d = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
+  return d.toISOString().slice(0,10)
+}
+
 const weekKey = (): string => {
   const d = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
   const onejan = new Date(d.getFullYear(),0,1)
   const week = Math.ceil(((+d - +onejan)/86400000 + onejan.getDay()+1)/7)
   return `${d.getFullYear()}-W${String(week).padStart(2,'0')}`
 }
+
 const periodKey = (p: Period): string => p==='day' ? dayKey() : p==='week' ? weekKey() : 'total'
 
 const usageKey = (f: Feature): string => {
