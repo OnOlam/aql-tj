@@ -14,7 +14,7 @@ export interface Plan {
   libraryN: number; libraryPeriod: Period
 }
 
-const DEFAULTS: Record<PlanId, Plan> = {
+export const DEFAULTS: Record<PlanId, Plan> = {
   free: {name:'Ройгон',price:0,aiN:5,aiPeriod:'day',peopleN:50,peoplePeriod:'total',
          notesN:5,notesPeriod:'day',tasksN:10,tasksPeriod:'day',
          knowN:10,knowPeriod:'week',libraryN:0,libraryPeriod:'total'},
