@@ -49,33 +49,47 @@ export default function Billing() {
     setBusy(false)
   }
 
-  const renderFeatureRow = (f: typeof FEATURES[0], planId: 'free' | 'premium') => {
+  const renderFeatureRow = (f: typeof FEATURES[0], planId: 'free' | 'premium', isActive: boolean) => {
   const plan = DEFAULTS[planId]
   const lim = (plan as any)[`${f.key}N`]
-  const u = planId === 'free' ? used(f.key) : 0
+  const u = used(f.key)
   const isUnlimited = lim < 0
   const periodText = PERIOD_LABEL[f.period] || ''
 
+  // Free karta (Premium foydalanuvchi uchun o'chirilgan)
   if (planId === 'free') {
     return (
-      <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+      <li key={f.key} style={{
+        padding: '8px 0', 
+        borderBottom: '1px solid var(--ln)', 
+        display: 'flex', 
+        justifyContent: 'space-between', 
+        alignItems: 'center',
+        opacity: isActive ? 0.4 : 1,
+        pointerEvents: isActive ? 'none' : 'auto'
+      }}>
         <span style={{fontSize: 14}}>{f.label}</span>
         <span style={{fontSize: 13, opacity: 0.8}}>
-          {isUnlimited ? '♾️' : lim === 0 ? '✗' : `${u}/${lim} ${periodText}`}
+          {isUnlimited ? '♾️' : lim === 0 ? '✗' : `${lim} ${periodText}`}
         </span>
       </li>
     )
   }
 
+  // Premium karta (haqiqiy ishlatgan)
   return (
     <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
       <span style={{fontSize: 14}}>{f.label}</span>
       <span style={{fontSize: 13, color: '#2fd1a8'}}>
-        <Check size={14} style={{verticalAlign: 'middle', marginRight: 4}} />
-        {isUnlimited ? 'Номаҳдуд' : lim}
+        {isUnlimited ? (
+          <><Check size={14} style={{verticalAlign: 'middle', marginRight: 4}} />Номаҳдуд</>
+        ) : (
+          `${u}/${lim} ${periodText}`
+        )}
       </span>
     </li>
   )
+}
 }
 
   return (
@@ -111,7 +125,7 @@ export default function Billing() {
             0 <span style={{fontSize: 16, opacity: 0.7}}>сомонӣ/моҳ</span>
           </div>
           <ul style={{listStyle: 'none', padding: 0, margin: 0}}>
-            {FEATURES.map(f => renderFeatureRow(f, 'free'))}
+            {FEATURES.map(f => renderFeatureRow(f, 'free', isPremium))}
           </ul>
         </div>
 
@@ -131,7 +145,7 @@ export default function Billing() {
             29 <span style={{fontSize: 16, opacity: 0.7}}>сомонӣ/моҳ</span>
           </div>
           <ul style={{listStyle: 'none', padding: 0, margin: 0}}>
-            {FEATURES.map(f => renderFeatureRow(f, 'premium'))}
+            {FEATURES.map(f => renderFeatureRow(f, 'premium', false))}
           </ul>
           {!isPremium && (
             <button className="btn lg block press" style={{marginTop: 20, background: '#ffffff20', color: '#fff', cursor: 'not-allowed'}} disabled>
