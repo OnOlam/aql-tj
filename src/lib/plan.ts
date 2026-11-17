@@ -27,9 +27,8 @@ import {useS} from '../store'
 
 export const currentPlan = (): Plan => {
   const s = useS.getState()
-  // Agar premium bo'lsa va muddati o'tmagan bo'lsa (yoki muddat yo'q bo'lsa)
   const isPremium = s.plan === 'premium' && (!s.planExpires || s.planExpires > Date.now())
-  return isPremium ? DEFAULTS.pod : DEFAULTS.free // XATO: DEFAULTS.premium bo'lishi kerak!
+  return isPremium ? DEFAULTS.premium : DEFAULTS.free
 }
 const weekKey = (): string => {
   const d = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
