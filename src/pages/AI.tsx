@@ -1,7 +1,7 @@
 import {useState,useRef,useEffect} from 'react'; import {Send,Lock} from 'lucide-react'
 import {useS} from '../store'; import {tg} from '../i18n/tg'; import {Head} from '../ui'; import {today,addDays} from '../lib/util'
 import {getIdToken} from '../services/cloud'
-import {remaining} from '../lib/plan'
+import {remaining,incrementUsage} from '../lib/plan'
 
 function report(s:any,days:number){const ds=[...Array(days)].map((_,i)=>addDays(today(),-i)),done=s.tasks.filter((x:any)=>ds.includes(x.doneAt)).length,left=s.tasks.filter((x:any)=>!x.done).length,late=s.tasks.filter((x:any)=>!x.done&&x.due&&x.due<today()).length
 const w=ds.reduce((n,d)=>n+(s.water[d]||0),0),due=s.knowledge.filter((k:any)=>k.nextReview<=today()).length,sl=s.sleep.filter((x:any)=>ds.includes(x.date)),av=sl.length?(sl.reduce((n:number,x:any)=>n+x.min,0)/sl.length/60).toFixed(1):null,r=[]
@@ -19,30 +19,30 @@ export default function AI(){
   useEffect(()=>{end.current?.scrollIntoView({behavior:'smooth'})},[m])
 
   const ask=async(text:string,local?:string)=>{
-  if(!text.trim())return
-  if(isGuest)return
-  const rem=remaining('ai')
-  if(!local&&rem<=0){
-    setM(x=>[...x,{r:'a',t:'Шумо имрӯз ҳадди ройгонро (5 савол) тамом кардед. Тарифро навсозӣ кунед.'}])
-    return
-  }
-  setQ('');setM(x=>[...x,{r:'u',t:text}]);setB(true);let ans=local||report(s,1)
-  if(!local&&AI_URL&&navigator.onLine){try{
-    const ctx=`Вазифа:${s.tasks.filter((x:any)=>!x.done).length}, иҷрошуда:${s.tasks.filter((x:any)=>x.done).length}, дониш:${s.knowledge.length}, об:${s.water[today()]||0}, пайгирӣ:${s.streak}, XP:${s.xp}`
-    const token = await getIdToken()
-    const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({text,ctx})})
-    const j=await r.json()
-    if(j.error){
-      setM(x=>[...x,{r:'a',t:j.error}])
-    }else if(j.answer){
-      ans=j.answer
-      incrementUsage('ai')
-    }else{
-      setM(x=>[...x,{r:'a',t:'Ҷавоб холи омад. Дубора кӯшиш кунед.'}])
+    if(!text.trim())return
+    if(isGuest)return
+    const rem=remaining('ai')
+    if(!local&&rem<=0){
+      setM(x=>[...x,{r:'a',t:'Шумо имрӯз ҳадди ройгонро (5 савол) тамом кардед. Тарифро навсозӣ кунед.'}])
+      return
     }
-  }catch(e){setM(x=>[...x,{r:'a',t:'Хатогӣ: '+(e as Error).message}])}}
-  setM(x=>[...x,{r:'a',t:ans}]);setB(false);setUsed(used+1)
-}
+    setQ('');setM(x=>[...x,{r:'u',t:text}]);setB(true);let ans=local||report(s,1)
+    if(!local&&AI_URL&&navigator.onLine){try{
+      const ctx=`Вазифа:${s.tasks.filter((x:any)=>!x.done).length}, иҷрошуда:${s.tasks.filter((x:any)=>x.done).length}, дониш:${s.knowledge.length}, об:${s.water[today()]||0}, пайгирӣ:${s.streak}, XP:${s.xp}`
+      const token = await getIdToken()
+      const r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({text,ctx})})
+      const j=await r.json()
+      if(j.error){
+        setM(x=>[...x,{r:'a',t:j.error}])
+      }else if(j.answer){
+        ans=j.answer
+        incrementUsage('ai')
+      }else{
+        setM(x=>[...x,{r:'a',t:'Ҷавоб холи омад. Дубора кӯшиш кунед.'}])
+      }
+    }catch(e){setM(x=>[...x,{r:'a',t:'Хатогӣ: '+(e as Error).message}])}}
+    setM(x=>[...x,{r:'a',t:ans}]);setB(false);setUsed(used+1)
+  }
 
   if(isGuest){
     return(<div className="page" style={{maxWidth:760}}>
