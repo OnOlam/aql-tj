@@ -1,18 +1,24 @@
 import {create} from 'zustand'; import {persist} from 'zustand/middleware'
 import {today,addDays,review,STEPS} from './lib/util'; import {track} from './services/cloud'
+import {isBlocked,incrementUsage,type Feature} from './lib/plan'
 export const COLS=['tasks','notes','knowledge','finance','books','people','pomo','sleep']
 export const uid=()=>Math.random().toString(36).slice(2,10)
-const init={v:2,user:null as any,owner:null as any,xp:0,streak:0,lastDay:'',focus:'',theme:'dark',vib:true,notif:false,waterGoal:8,sleepGoal:8,goal:0,
+// Qaysi kolleksiya qaysi limit bilan bog'langan (qolganlari cheksiz)
+const LIM:any={tasks:'tasks',notes:'notes',people:'people',books:'library'}
+const init={v:2,user:null as any,owner:null as any,upgrade:null as any,xp:0,streak:0,lastDay:'',focus:'',theme:'dark',vib:true,notif:false,waterGoal:8,sleepGoal:8,goal:0,
 tasks:[],audio:[],notes:[],knowledge:[],finance:[],books:[],people:[],pomo:[],sleep:[],water:{},mood:{}} as any
 export const useS=create<any>()(persist((set,get)=>({...init,
  patch:(p:any)=>set(p),
- enter:(u:any)=>{const own=u?.guest?'guest':(u?.uid||u?.email||null);if(get().owner===own)return;set({owner:own,tasks:[],audio:[],notes:[],knowledge:[],finance:[],books:[],people:[],pomo:[],sleep:[],water:{},mood:{},xp:0,streak:0,lastDay:'',focus:''})},
+ enter:(u:any)=>{const own=u?.guest?'guest':(u?.uid||u?.email||null);if(get().owner===own)return;set({owner:own,upgrade:null,tasks:[],audio:[],notes:[],knowledge:[],finance:[],books:[],people:[],pomo:[],sleep:[],water:{},mood:{},xp:0,streak:0,lastDay:'',focus:''})},
  gain:(n:number)=>{const t=today(),s=get();let streak=s.streak;if(s.lastDay!==t)streak=s.lastDay===addDays(t,-1)?s.streak+1:1;set({xp:s.xp+n,streak,lastDay:t})},
- add:(k:string,x:any,xp=0)=>{set((s:any)=>({[k]:[{id:uid(),date:today(),...x},...s[k]]}));if(xp)get().gain(xp)},
+ add:(k:string,x:any,xp=0)=>{const f=LIM[k] as Feature|undefined
+  if(f&&isBlocked(f)){set({upgrade:{feature:f}});return false}
+  set((s:any)=>({[k]:[{id:uid(),date:today(),...x},...s[k]]}));if(f)incrementUsage(f);if(xp)get().gain(xp);return true},
  upd:(k:string,id:string,p:any)=>set((s:any)=>({[k]:s[k].map((i:any)=>i.id===id?{...i,...p}:i)})),
  del:(k:string,id:string)=>set((s:any)=>({[k]:s[k].filter((i:any)=>i.id!==id)})),
  toggleTask:(id:string)=>{const t=get().tasks.find((x:any)=>x.id===id);if(!t)return;get().upd('tasks',id,{done:!t.done,doneAt:t.done?null:today()});if(!t.done){get().gain(t.important?15:10);track('tasks')}},
- addKnow:(x:any)=>get().add('knowledge',{step:0,nextReview:addDays(today(),STEPS[0]),...x},5),
+ addKnow:(x:any)=>{if(isBlocked('know')){set({upgrade:{feature:'know'}});return false}
+  get().add('knowledge',{step:0,nextReview:addDays(today(),STEPS[0]),...x},5);incrementUsage('know');return true},
  reviewKnow:(id:string,g:string)=>{set((s:any)=>({knowledge:s.knowledge.map((k:any)=>k.id===id?review(k,g):k)}));get().gain(g==='forgot'?2:6)},
  addWater:()=>{const t=today();set((s:any)=>({water:{...s.water,[t]:(s.water[t]||0)+1}}));get().gain(2)},
  setMood:(m:number)=>set((s:any)=>({mood:{...s.mood,[today()]:m}})),
