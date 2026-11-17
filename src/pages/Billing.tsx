@@ -1,18 +1,17 @@
-import {useState, useEffect} from 'react'
-import {Check, Crown, Zap, X} from 'lucide-react'
+import {useState} from 'react'
+import {Check, Crown, Zap} from 'lucide-react'
 import {useS} from '../store'
-import {tg} from '../i18n/tg'
 import {Head} from '../ui'
-import {limitOf, used, remaining, type Feature} from '../lib/plan'
+import {limitOf, used, type Feature} from '../lib/plan'
 import {redeemPromo} from '../services/cloud'
 
 const FEATURES = [
-  {key: 'ai' as Feature, label: 'AI Маслиҳатчӣ', period: 'day' as const},
-  {key: 'people' as Feature, label: 'Одамон', period: 'total' as const},
-  {key: 'notes' as Feature, label: 'Ёддошт', period: 'day' as const},
-  {key: 'tasks' as Feature, label: 'Вазифаҳо', period: 'day' as const},
-  {key: 'know' as Feature, label: 'Дониш', period: 'week' as const},
-  {key: 'library' as Feature, label: 'Китоб ва аудио', period: 'total' as const},
+  {key: 'ai' as Feature, label: 'AI Маслиҳатчӣ', period: 'day'},
+  {key: 'people' as Feature, label: 'Одамон', period: 'total'},
+  {key: 'notes' as Feature, label: 'Ёддошт', period: 'day'},
+  {key: 'tasks' as Feature, label: 'Вазифаҳо', period: 'day'},
+  {key: 'know' as Feature, label: 'Дониш', period: 'week'},
+  {key: 'library' as Feature, label: 'Китоб ва аудио', period: 'total'},
 ]
 
 const PERIOD_LABEL: Record<string, string> = {
@@ -36,14 +35,13 @@ export default function Billing() {
       const result = await redeemPromo(promo.trim().toUpperCase())
       if (result.success) {
         setMsg('✅ ' + (result.message || 'Тарифи шумо навсозӣ шуд!'))
-        // Store'ni yangilash
         useS.getState().patch({
           plan: 'premium',
-          planExpires: Date.now() + 30 * 24 * 60 * 60 * 1000 // 30 kun
+          planExpires: Date.now() + 30 * 24 * 60 * 60 * 1000
         })
         setPromo('')
       } else {
-        setMsg('❌ ' + (result.error || 'Код нодуруст ё истифода шудааст.'))
+        setMsg('❌ ' + (result.error || 'Код нодуруст.'))
       }
     } catch (e: any) {
       setMsg('❌ ' + (e.message || 'Хатогӣ рӯй дод.'))
@@ -51,11 +49,38 @@ export default function Billing() {
     setBusy(false)
   }
 
+  const renderFeatureRow = (f: typeof FEATURES[0], showUsage: boolean) => {
+    const lim = limitOf(f.key)
+    const u = used(f.key)
+    const isUnlimited = lim < 0
+    const periodText = PERIOD_LABEL[f.period] || ''
+
+    if (showUsage) {
+      return (
+        <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+          <span style={{fontSize: 14}}>{f.label}</span>
+          <span style={{fontSize: 13, opacity: 0.8}}>
+            {isUnlimited ? '♾️' : `${u}/${lim} ${periodText}`}
+          </span>
+        </li>
+      )
+    }
+
+    return (
+      <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+        <span style={{fontSize: 14}}>{f.label}</span>
+        <span style={{fontSize: 13, color: '#2fd1a8'}}>
+          <Check size={14} style={{verticalAlign: 'middle', marginRight: 4}} />
+          {isUnlimited ? 'Номаҳдуд' : lim}
+        </span>
+      </li>
+    )
+  }
+
   return (
     <div className="page" style={{maxWidth: 900}}>
       <Head t="Тарифҳо" sub="Имкониятҳои худро васеъ кунед" />
 
-      {/* Ҷорий тариф */}
       <div style={{textAlign: 'center', padding: '20px 0', marginBottom: 20}}>
         <div className="mu sm">Тарифи ҷории шумо</div>
         <h2 style={{margin: '8px 0 0', fontFamily: 'var(--serif)', fontSize: 28}}>
@@ -68,7 +93,6 @@ export default function Billing() {
         )}
       </div>
 
-      {/* Карталар */}
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginBottom: 32}}>
         {/* Ройгон */}
         <div className="card" style={{border: isPremium ? '2px solid #ffffff20' : '2px solid var(--warm)', position: 'relative'}}>
@@ -86,20 +110,7 @@ export default function Billing() {
             0 <span style={{fontSize: 16, opacity: 0.7}}>сомонӣ/моҳ</span>
           </div>
           <ul style={{listStyle: 'none', padding: 0, margin: 0}}>
-            {FEATURES.map(f => {
-              const lim = limitOf(f)
-              const u = used(f)
-              const rem = remaining(f)
-              const isUnlimited = lim < 0
-              return (
-                <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                  <span style={{fontSize: 14}}>{f.label}</span>
-                  <span style={{fontSize: 13, opacity: 0.8}}>
-                    {isUnlimited ? '♾️' : `${u}/${lim} ${PERIOD_LABEL[f.period]}`}
-                  </span>
-                </li>
-              )
-            })}
+            {FEATURES.map(f => renderFeatureRow(f, true))}
           </ul>
         </div>
 
@@ -119,29 +130,16 @@ export default function Billing() {
             29 <span style={{fontSize: 16, opacity: 0.7}}>сомонӣ/моҳ</span>
           </div>
           <ul style={{listStyle: 'none', padding: 0, margin: 0}}>
-            {FEATURES.map(f => {
-              const lim = (f.key === 'ai' ? 100 : f.key === 'people' ? 500 : f.key === 'notes' ? 50 : f.key === 'tasks' || f.key === 'know' || f.key === 'library' ? -1 : 0)
-              const isUnlimited = lim < 0
-              return (
-                <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-                  <span style={{fontSize: 14}}>{f.label}</span>
-                  <span style={{fontSize: 13, color: '#2fd1a8'}}>
-                    <Check size={14} style={{verticalAlign: 'middle', marginRight: 4}} />
-                    {isUnlimited ? 'Номаҳдуд' : lim}
-                  </span>
-                </li>
-              )
-            })}
+            {FEATURES.map(f => renderFeatureRow(f, false))}
           </ul>
           {!isPremium && (
-            <button className="btn warm lg block press" style={{marginTop: 20}} onClick={() => setPromo('PREMIUM30')}>
-              Тарифро навсозӣ кунед
+            <button className="btn lg block press" style={{marginTop: 20, background: '#ffffff20', color: '#fff', cursor: 'not-allowed'}} disabled>
+              Ба зудӣ дастрас мешавад
             </button>
           )}
         </div>
       </div>
 
-      {/* Promo код */}
       <div className="card" style={{maxWidth: 500, margin: '0 auto'}}>
         <h3 style={{margin: '0 0 12px', textAlign: 'center'}}>Коди тахфиф</h3>
         <p className="mu sm" style={{textAlign: 'center', margin: '0 0 16px'}}>
