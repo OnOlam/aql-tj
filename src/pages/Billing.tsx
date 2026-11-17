@@ -6,16 +6,20 @@ import {Head} from '../ui'
 import {limitOf, used, remaining, type Feature} from '../lib/plan'
 import {redeemPromo} from '../services/cloud'
 
-const FEATURES: {key: Feature; label: string; period: 'day' | 'week' | 'total'}[] = [
-  {key: 'ai', label: 'AI Маслиҳатчӣ', period: 'day'},
-  {key: 'people', label: 'Одамон', period: 'total'},
-  {key: 'notes', label: 'Ёддошт', period: 'day'},
-  {key: 'tasks', label: 'Вазифаҳо', period: 'day'},
-  {key: 'know', label: 'Дониш', period: 'week'},
-  {key: 'library', label: 'Китоб ва аудио', period: 'total'},
+const FEATURES = [
+  {key: 'ai' as Feature, label: 'AI Маслиҳатчӣ', period: 'day' as const},
+  {key: 'people' as Feature, label: 'Одамон', period: 'total' as const},
+  {key: 'notes' as Feature, label: 'Ёддошт', period: 'day' as const},
+  {key: 'tasks' as Feature, label: 'Вазифаҳо', period: 'day' as const},
+  {key: 'know' as Feature, label: 'Дониш', period: 'week' as const},
+  {key: 'library' as Feature, label: 'Китоб ва аудио', period: 'total' as const},
 ]
 
-const PERIOD_LABEL: any = {day: 'дар рӯз', week: 'дар ҳафта', total: 'ҷамъ'}
+const PERIOD_LABEL: Record<string, string> = {
+  day: 'дар рӯз',
+  week: 'дар ҳафта',
+  total: 'ҷамъ'
+}
 
 export default function Billing() {
   const s = useS()
