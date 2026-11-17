@@ -40,3 +40,8 @@ export async function getEntitlement(uid: string) {
   const doc = await c.F.getDoc(c.F.doc(c.db, 'entitlements', uid))
   return doc.exists() ? doc.data() : { plan: 'free', expiresAt: null }
 }
+// Firebase ID token olish
+export async function getIdToken(): Promise<string | null> {
+  const c = await boot()
+  return c.auth.currentUser?.getIdToken() || null
+}
