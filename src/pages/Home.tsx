@@ -15,7 +15,7 @@ export default function Home({go}:any){
   // ✅ HAQIQIY STATISTIKA — Firestore'dan
   const [stats,setStats]=useState({users:0,active:0,cities:{}} as any)
   useEffect(()=>{loadGov().then(setStats).catch(()=>{})},[])
-  const topCities=Object.entries(stats.cities||{}).sort((a:any,b:any)=>b[1]-a[1]).slice(0,2)
+  const topCities=Object.entries(stats.cities||{}).sort((a:any,b:any)=>b[1]-a[1]).slice(0,3)
   const fmt=(n:number)=>n>=1000?`${Math.floor(n/1000)} ${String(n%1000).padStart(3,'0')}`:String(n)
 
   return(<div className="page"><div className="bento three two-m stg">
