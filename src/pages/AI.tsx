@@ -1,11 +1,11 @@
-import {useState, useRef, useEffect} from 'react'; 
+import {useState, useRef, useEffect} from 'react'
 import {Send, Lock} from 'lucide-react'
-import {useS} from '../store'; 
-import {tg} from '../i18n/tg'; 
-import {Head} from '../ui'; 
+import {useS} from '../store'
+import {tg} from '../i18n/tg'
+import {Head} from '../ui'
 import {today, addDays} from '../lib/util'
 import {getIdToken} from '../services/cloud'
-import {remaining, incrementUsage, limitOf} from '../lib/plan'
+import {remaining, limitOf} from '../lib/plan'
 
 function report(s:any, days:number) {
   const ds = [...Array(days)].map((_,i) => addDays(today(), -i))
@@ -17,7 +17,6 @@ function report(s:any, days:number) {
   const sl = s.sleep.filter((x:any) => ds.includes(x.date))
   const av = sl.length ? (sl.reduce((n:number, x:any) => n + x.min, 0) / sl.length / 60).toFixed(1) : null
   const r: string[] = []
-  
   r.push(`${days === 1 ? 'Имрӯз' : 'Дар ' + days + ' рӯз'}: ${done} вазифа иҷро шуд, ${left} боқӣ мондааст.`)
   if (late) r.push(`Вазифаҳои гузашта: ${late}. Аввал онҳоро ба охир расонед.`)
   if (due) r.push(`Барои такрор ${due} навиштаи Дониш омода аст.`)
@@ -33,64 +32,56 @@ export default function AI() {
   const s = useS()
   const isGuest = s.user?.guest
   const limit = limitOf('ai')
-  
-  // ✅ 1-ТУЗАТИШ: used ни бошидаёқ тўғри ҳисоблаб оламиз
-  const [used, setUsed] = useState(() => Math.max(0, limit - remaining('ai')))
-  
+  const used = s.aiUsed || 0
   const [m, setM] = useState<any[]>([{r: 'a', t: 'Салом! Ман маслиҳатчии шумо ҳастам.\n' + report(s, 1)}])
   const [q, setQ] = useState('')
   const [busy, setB] = useState(false)
   const end = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    end.current?.scrollIntoView({behavior: 'smooth'})
-  }, [m])
+  useEffect(() => { end.current?.scrollIntoView({behavior: 'smooth'}) }, [m])
 
   const ask = async (text: string, local?: string) => {
     if (!text.trim()) return
     if (isGuest) return
-    
-    const rem = remaining('ai')
-    if (!local && rem <= 0) {
+    if (!local && remaining('ai') <= 0) {
       setM(x => [...x, {r: 'a', t: `Шумо имрӯз ҳадди ройгонро (${limit} савол) тамом кардед. Тарифро навсозӣ кунед.`}])
       return
     }
-
     setQ('')
     setM(x => [...x, {r: 'u', t: text}])
     setB(true)
     let ans = local || report(s, 1)
-
     if (!local && AI_URL && navigator.onLine) {
       try {
         const ctx = `Вазифа:${s.tasks.filter((x:any)=>!x.done).length}, иҷрошуда:${s.tasks.filter((x:any)=>x.done).length}, дониш:${s.knowledge.length}, об:${s.water[today()]||0}, пайгирӣ:${s.streak}, XP:${s.xp}`
         const token = await getIdToken()
         const r = await fetch(AI_URL, {
           method: 'POST',
-          headers: {'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`},
+          headers: {'Content-Type': 'application/json', Authorization: `Bearer ${token}`},
           body: JSON.stringify({text, ctx})
         })
         const j = await r.json()
-        
+        if (r.status === 429 || j.used !== undefined) {
+          // ✅ Сервер айтган рақам STORE'га ёзилади — карточка ҳам шуни кўради
+          useS.getState().patch({ aiUsed: j.used ?? used })
+        }
         if (r.status === 429) {
-          // ✅ 2-ТУЗАТИШ: Сервер блоклаганда, у берган рақамни тўғридан-тўғри қўямиз
-          setUsed(j.used !== undefined ? j.used : limit)
           setM(x => [...x, {r: 'a', t: `Шумо имрӯз ҳадди ройгонро (${j.limit || limit} савол) тамом кардед. Тарифро навсозӣ кунед.`}])
+          setB(false); return
         } else if (j.error) {
           setM(x => [...x, {r: 'a', t: j.error}])
+          setB(false); return
         } else if (j.answer) {
           ans = j.answer
-          incrementUsage('ai') // Локал ҳисоблагични оширамиз
-          // ✅ 3-ТУЗАТИШ: Жавоб келганда used ни янгилаймиз
-          setUsed(j.used !== undefined ? j.used : Math.max(0, limit - remaining('ai')))
         } else {
           setM(x => [...x, {r: 'a', t: 'Ҷавоб холи омад. Дубора кӯшиш кунед.'}])
+          setB(false); return
         }
       } catch (e) {
         setM(x => [...x, {r: 'a', t: 'Хатогӣ: ' + (e as Error).message}])
+        setB(false); return
       }
     }
-
     setM(x => [...x, {r: 'a', t: ans}])
     setB(false)
   }
@@ -127,12 +118,12 @@ export default function AI() {
         <div ref={end}/>
       </div>
       <div className="row" style={{position: 'sticky', bottom: 0, paddingTop: 8}}>
-        <input 
-          style={{margin: 0}} 
-          placeholder={used < limit ? "Савол диҳед…" : "Лимит тамом шуд"} 
-          value={q} 
-          onChange={e => setQ(e.target.value)} 
-          onKeyDown={e => e.key === 'Enter' && ask(q)} 
+        <input
+          style={{margin: 0}}
+          placeholder={used < limit ? 'Савол диҳед…' : 'Лимит тамом шуд'}
+          value={q}
+          onChange={e => setQ(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && ask(q)}
           disabled={busy || used >= limit}
         />
         <button className="btn warm press" aria-label="Фиристодан" onClick={() => ask(q)} disabled={busy || used >= limit}>
