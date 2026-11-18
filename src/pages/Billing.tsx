@@ -49,36 +49,50 @@ export default function Billing() {
     setBusy(false)
   }
 
-  const renderFeatureRow = (f: typeof FEATURES[0], planId: 'free' | 'premium', isFreeInactive: boolean) => {
+  /**
+   * renderFeatureRow — har bir qatorni chizadi
+   * @param f - feature (ai, people, notes...)
+   * @param planId - 'free' yoki 'premium'
+   * @param isActive - bu karta foydalanuvchining hozirgi tarifi mi?
+   * 
+   * QOIDA:
+   * - Agar isActive=true → haqiqiy sanoq ko'rsat (used/limit)
+   * - Agar isActive=false → faqat limit ko'rsat (sanoq yo'q)
+   */
+  const renderFeatureRow = (f: typeof FEATURES[0], planId: 'free' | 'premium', isActive: boolean) => {
     const plan = DEFAULTS[planId]
     const lim = (plan as any)[`${f.key}N`]
-    const u = used(f.key)
     const isUnlimited = lim < 0
     const periodText = PERIOD_LABEL[f.period] || ''
 
-    // Free karta (Premium foydalanuvchi uchun o'chirilgan)
-    if (planId === 'free') {
+    // Agar karta noaktiv bo'lsa (boshqa tarif) → faqat limit ko'rsat
+    if (!isActive) {
       return (
         <li key={f.key} style={{
           padding: '8px 0',
           borderBottom: '1px solid var(--ln)',
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center',
-          opacity: isFreeInactive ? 0.4 : 1,
-          pointerEvents: isFreeInactive ? 'none' : 'auto'
+          alignItems: 'center'
         }}>
           <span style={{fontSize: 14}}>{f.label}</span>
-          <span style={{fontSize: 13, opacity: 0.8}}>
-            {isUnlimited ? '♾️' : lim === 0 ? '✗' : `${u}/${lim} ${periodText}`}
+          <span style={{fontSize: 13, opacity: 0.7}}>
+            {isUnlimited ? '♾️' : lim === 0 ? '✗' : `${lim} ${periodText}`}
           </span>
         </li>
       )
     }
 
-    // Premium karta (haqiqiy ishlatgan)
+    // Agar karta faol bo'lsa → haqiqiy sanoq ko'rsat
+    const u = used(f.key)
     return (
-      <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+      <li key={f.key} style={{
+        padding: '8px 0',
+        borderBottom: '1px solid var(--ln)',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center'
+      }}>
         <span style={{fontSize: 14}}>{f.label}</span>
         <span style={{fontSize: 13, color: '#2fd1a8'}}>
           {isUnlimited ? (
@@ -108,9 +122,20 @@ export default function Billing() {
       </div>
 
       <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginBottom: 32}}>
-        {/* Ройгон */}
-        <div className="card" style={{border: isPremium ? '2px solid #ffffff20' : '2px solid var(--warm)', position: 'relative'}}>
-          {!isPremium && <div style={{position: 'absolute', top: 12, right: 12}}><span className="badge g">Ҷорӣ</span></div>}
+        
+        {/* ====== FREE KARTA ====== */}
+        <div className="card" style={{
+          border: isPremium ? '2px solid #ffffff20' : '2px solid var(--warm)',
+          position: 'relative',
+          opacity: isPremium ? 0.4 : 1,
+          pointerEvents: isPremium ? 'none' : 'auto',
+          filter: isPremium ? 'grayscale(0.3)' : 'none'
+        }}>
+          {!isPremium && (
+            <div style={{position: 'absolute', top: 12, right: 12}}>
+              <span className="badge g">Ҷорӣ</span>
+            </div>
+          )}
           <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
             <div style={{width: 48, height: 48, borderRadius: '50%', background: '#ffffff14', display: 'grid', placeItems: 'center'}}>
               <Zap size={24} color="#f2b84b" />
@@ -124,13 +149,24 @@ export default function Billing() {
             0 <span style={{fontSize: 16, opacity: 0.7}}>сомонӣ/моҳ</span>
           </div>
           <ul style={{listStyle: 'none', padding: 0, margin: 0}}>
-            {FEATURES.map(f => renderFeatureRow(f, 'free', isPremium))}
+            {FEATURES.map(f => renderFeatureRow(f, 'free', !isPremium))}
           </ul>
         </div>
 
-        {/* Премиум */}
-        <div className="card" style={{border: isPremium ? '2px solid var(--warm)' : '2px solid #ffffff20', position: 'relative', background: 'linear-gradient(135deg, #f2b84b10, #ee6a5810)'}}>
-          {isPremium && <div style={{position: 'absolute', top: 12, right: 12}}><span className="badge g">Фаъол</span></div>}
+        {/* ====== PREMIUM KARTA ====== */}
+        <div className="card" style={{
+          border: isPremium ? '2px solid var(--warm)' : '2px solid #ffffff20',
+          position: 'relative',
+          background: 'linear-gradient(135deg, #f2b84b10, #ee6a5810)',
+          opacity: !isPremium ? 0.4 : 1,
+          pointerEvents: !isPremium ? 'none' : 'auto',
+          filter: !isPremium ? 'grayscale(0.3)' : 'none'
+        }}>
+          {isPremium && (
+            <div style={{position: 'absolute', top: 12, right: 12}}>
+              <span className="badge g">Фаъол</span>
+            </div>
+          )}
           <div style={{display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16}}>
             <div style={{width: 48, height: 48, borderRadius: '50%', background: 'linear-gradient(135deg, #f2b84b, #ee6a58)', display: 'grid', placeItems: 'center'}}>
               <Crown size={24} color="#fff" />
@@ -144,7 +180,7 @@ export default function Billing() {
             29 <span style={{fontSize: 16, opacity: 0.7}}>сомонӣ/моҳ</span>
           </div>
           <ul style={{listStyle: 'none', padding: 0, margin: 0}}>
-            {FEATURES.map(f => renderFeatureRow(f, 'premium', false))}
+            {FEATURES.map(f => renderFeatureRow(f, 'premium', isPremium))}
           </ul>
           {!isPremium && (
             <button className="btn lg block press" style={{marginTop: 20, background: '#ffffff20', color: '#fff', cursor: 'not-allowed'}} disabled>
@@ -152,8 +188,10 @@ export default function Billing() {
             </button>
           )}
         </div>
+
       </div>
 
+      {/* ====== PROMO KOD ====== */}
       <div className="card" style={{maxWidth: 500, margin: '0 auto'}}>
         <h3 style={{margin: '0 0 12px', textAlign: 'center'}}>Коди тахфиф</h3>
         <p className="mu sm" style={{textAlign: 'center', margin: '0 0 16px'}}>
