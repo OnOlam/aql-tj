@@ -49,7 +49,34 @@ const usageKey = (f: Feature): string => {
   return `usage-${owner}-${f}-${periodKey(plan[`${f}Period`])}`
 }
 
-export const used = (f: Feature): number => Number(localStorage.getItem(usageKey(f))||'0')
+export const used = (f: Feature): number => {
+  const s = useS.getState()
+  switch (f) {
+    case 'people':
+      return s.people?.length || 0
+    case 'notes': {
+      const t = today()
+      return s.notes?.filter((n: any) => n.date === t).length || 0
+    }
+    case 'tasks': {
+      const t = today()
+      return s.tasks?.filter((t: any) => t.date === t).length || 0
+    }
+    case 'know': {
+      const now = new Date()
+      const weekStart = new Date(now)
+      weekStart.setDate(now.getDate() - now.getDay())
+      const weekStartStr = weekStart.toISOString().slice(0, 10)
+      return s.knowledge?.filter((k: any) => k.date >= weekStartStr).length || 0
+    }
+    case 'library':
+      return s.books?.length || 0
+    case 'ai':
+      return Number(localStorage.getItem(usageKey(f)) || '0')
+    default:
+      return 0
+  }
+}
 
 export const limitOf = (f: Feature): number => {
   const plan = currentPlan() as any
