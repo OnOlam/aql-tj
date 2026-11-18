@@ -27,7 +27,6 @@ const PLANS = {
   premium: { aiN: 100 },
 }
 
-// Ёрдамчи: uid ва plan'ni аниқлаш (GET ва POST иккаласида керак)
 async function resolveUser(req) {
   const authHeader = req.headers.authorization
   if (!authHeader || !authHeader.startsWith('Bearer ')) return null
@@ -56,9 +55,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'OPTIONS') return res.status(200).end()
 
-  // ════════════════════════════════════════════
-  // GET — карточка учун фақат ҲИСОБЛАГИЧни қайтаради
-  // ════════════════════════════════════════════
+  // GET — карточка учун фақат ҳисоблагични қайтаради
   if (req.method === 'GET') {
     const user = await resolveUser(req)
     if (!user) return res.status(401).json({ error: 'Токен талаб қилинади' })
@@ -67,9 +64,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ used, limit: PLANS[user.plan].aiN, plan: user.plan })
   }
 
-  // ════════════════════════════════════════════
-  // POST — савол + жавоб (тўлиқ ҳимоя)
-  // ════════════════════════════════════════════
+  // POST — савол + жавоб
   if (req.method !== 'POST') return res.status(405).json({ error: 'Усул рухсат этилмаган' })
 
   const key = process.env.GROQ_API_KEY
