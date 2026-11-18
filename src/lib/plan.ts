@@ -33,48 +33,28 @@ const dayKey = (): string => {
   const d = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
   return d.toISOString().slice(0,10)
 }
-
-const weekKey = (): string => {
+const weekStartKey = (): string => {
   const d = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
-  const onejan = new Date(d.getFullYear(),0,1)
-  const week = Math.ceil(((+d - +onejan)/86400000 + onejan.getDay()+1)/7)
-  return `${d.getFullYear()}-W${String(week).padStart(2,'0')}`
+  const ws = new Date(d)
+  ws.setDate(d.getDate() - d.getDay() + (d.getDay() === 0 ? -6 : 0)) // дүйшөмбү
+  return ws.toISOString().slice(0,10)
 }
 
-const periodKey = (p: Period): string => p==='day' ? dayKey() : p==='week' ? weekKey() : 'total'
-
-const usageKey = (f: Feature): string => {
-  const plan = currentPlan() as any
-  const owner = useS.getState().owner || 'anon'
-  return `usage-${owner}-${f}-${periodKey(plan[`${f}Period`])}`
-}
-
+// ════════════════════════════════════════════════════════════
+// БИТТА ҲАҚИҚАТ МАНБАИ: localStorage ЙЎҚ!
+//  - ai  → Firestore usage (GET /api/ai orqali store'ga ёзилган)
+//  - қолганлари → store (Firestore users/{uid}/data билан синхрон)
+// ════════════════════════════════════════════════════════════
 export const used = (f: Feature): number => {
   const s = useS.getState()
   switch (f) {
-    case 'people':
-      return s.people?.length || 0
-    case 'notes': {
-      const today = dayKey()
-      return s.notes?.filter((n: any) => n.date === today).length || 0
-    }
-    case 'tasks': {
-      const today = dayKey()
-      return s.tasks?.filter((x: any) => x.date === today).length || 0
-    }
-    case 'know': {
-      const now = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
-      const weekStart = new Date(now)
-      weekStart.setDate(now.getDate() - now.getDay())
-      const weekStartStr = weekStart.toISOString().slice(0,10)
-      return s.knowledge?.filter((k: any) => k.date >= weekStartStr).length || 0
-    }
-    case 'library':
-      return s.books?.length || 0
-    case 'ai':
-      return Number(localStorage.getItem(usageKey(f)) || '0')
-    default:
-      return 0
+    case 'ai':     return s.aiUsed || 0
+    case 'people': return (s.people || []).length
+    case 'notes':  { const t = dayKey(); return (s.notes || []).filter((n:any)=>n.date===t).length }
+    case 'tasks':  { const t = dayKey(); return (s.tasks || []).filter((x:any)=>x.date===t).length }
+    case 'know':   { const w = weekStartKey(); return (s.knowledge || []).filter((k:any)=>k.date>=w).length }
+    case 'library':return (s.books || []).length
+    default:       return 0
   }
 }
 
@@ -90,7 +70,3 @@ export const remaining = (f: Feature): number => {
 }
 
 export const isBlocked = (f: Feature): boolean => remaining(f) === 0
-
-export const incrementUsage = (f: Feature): void => {
-  localStorage.setItem(usageKey(f), String(used(f)+1))
-}
