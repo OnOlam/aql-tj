@@ -2,8 +2,16 @@
 const E:any=import.meta.env,iso=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10)
 export const cloudOn=!!E.VITE_FB_API_KEY
 let P:Promise<any>|null=null
-const boot=()=>P||(P=(async()=>{const [a,A,F]=await Promise.all([import('firebase/app'),import('firebase/auth'),import('firebase/firestore')])
- const app=a.initializeApp({apiKey:E.VITE_FB_API_KEY,authDomain:E.VITE_FB_AUTH_DOMAIN,projectId:E.VITE_FB_PROJECT_ID,appId:E.VITE_FB_APP_ID});const auth=A.getAuth(app);auth.languageCode='tg';return{A,F,auth,db:F.getFirestore(app)}})())
+const boot=()=>P||(P=(async()=>{
+ const [a,A,F,C]=await Promise.all([import('firebase/app'),import('firebase/auth'),import('firebase/firestore'),import('firebase/app-check')])
+ const app=a.initializeApp({apiKey:E.VITE_FB_API_KEY,authDomain:E.VITE_FB_AUTH_DOMAIN,projectId:E.VITE_FB_PROJECT_ID,appId:E.VITE_FB_APP_ID})
+ // ✅ App Check — Fraud Defense (reCAPTCHA Enterprise) bilan himoya
+ try{
+  if(E.VITE_RECAPTCHA_SITE_KEY){
+   C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(E.VITE_RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})
+  }
+ }catch(e){console.warn('App Check:',(e as any)?.code||e)}
+ const auth=A.getAuth(app);auth.languageCode='tg';return{A,F,auth,db:F.getFirestore(app)}})())
 const M:any={'auth/invalid-credential':'Email ё парол нодуруст.','auth/wrong-password':'Email ё парол нодуруст.','auth/user-not-found':'Email ё парол нодуруст.','auth/email-already-in-use':'Ин email аллакай сабт шудааст. Ворид шавед.','auth/weak-password':'Парол хеле осон аст.','auth/invalid-email':'Email нодуруст аст.','auth/network-request-failed':'Интернет нест.','auth/too-many-requests':'Кӯшишҳо зиёд шуд. Каме интизор шавед.','auth/popup-closed-by-user':'Ворид бекор шуд.','auth/requires-recent-login':'Аз нав ворид шавед ва такрор кунед.'}
 export const errMsg=(e:any)=>M[e?.code]||'Хатогӣ рӯй дод. Дубора кӯшиш кунед.'
 const prof=(u:any,p:any={})=>({uid:u.uid,email:u.email,name:p.name||u.displayName||'',city:p.city||'',phone:p.phone||'',verified:u.emailVerified,guest:false,incomplete:!(p.phone&&p.city)})
