@@ -49,48 +49,47 @@ export default function Billing() {
     setBusy(false)
   }
 
-  const renderFeatureRow = (f: typeof FEATURES[0], planId: 'free' | 'premium', isActive: boolean) => {
-  const plan = DEFAULTS[planId]
-  const lim = (plan as any)[`${f.key}N`]
-  const u = used(f.key)
-  const isUnlimited = lim < 0
-  const periodText = PERIOD_LABEL[f.period] || ''
+  const renderFeatureRow = (f: typeof FEATURES[0], planId: 'free' | 'premium', isFreeInactive: boolean) => {
+    const plan = DEFAULTS[planId]
+    const lim = (plan as any)[`${f.key}N`]
+    const u = used(f.key)
+    const isUnlimited = lim < 0
+    const periodText = PERIOD_LABEL[f.period] || ''
 
-  // Free karta (Premium foydalanuvchi uchun o'chirilgan)
-  if (planId === 'free') {
+    // Free karta (Premium foydalanuvchi uchun o'chirilgan)
+    if (planId === 'free') {
+      return (
+        <li key={f.key} style={{
+          padding: '8px 0',
+          borderBottom: '1px solid var(--ln)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          opacity: isFreeInactive ? 0.4 : 1,
+          pointerEvents: isFreeInactive ? 'none' : 'auto'
+        }}>
+          <span style={{fontSize: 14}}>{f.label}</span>
+          <span style={{fontSize: 13, opacity: 0.8}}>
+            {isUnlimited ? '♾️' : lim === 0 ? '✗' : `${u}/${lim} ${periodText}`}
+          </span>
+        </li>
+      )
+    }
+
+    // Premium karta (haqiqiy ishlatgan)
     return (
-      <li key={f.key} style={{
-        padding: '8px 0', 
-        borderBottom: '1px solid var(--ln)', 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center',
-        opacity: isActive ? 0.4 : 1,
-        pointerEvents: isActive ? 'none' : 'auto'
-      }}>
+      <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
         <span style={{fontSize: 14}}>{f.label}</span>
-        <span style={{fontSize: 13, opacity: 0.8}}>
-          {isUnlimited ? '♾️' : lim === 0 ? '✗' : `${lim} ${periodText}`}
+        <span style={{fontSize: 13, color: '#2fd1a8'}}>
+          {isUnlimited ? (
+            <><Check size={14} style={{verticalAlign: 'middle', marginRight: 4}} />Номаҳдуд</>
+          ) : (
+            `${u}/${lim} ${periodText}`
+          )}
         </span>
       </li>
     )
   }
-
-  // Premium karta (haqiqiy ishlatgan)
-  return (
-    <li key={f.key} style={{padding: '8px 0', borderBottom: '1px solid var(--ln)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
-      <span style={{fontSize: 14}}>{f.label}</span>
-      <span style={{fontSize: 13, color: '#2fd1a8'}}>
-        {isUnlimited ? (
-          <><Check size={14} style={{verticalAlign: 'middle', marginRight: 4}} />Номаҳдуд</>
-        ) : (
-          `${u}/${lim} ${periodText}`
-        )}
-      </span>
-    </li>
-  )
-}
-}
 
   return (
     <div className="page" style={{maxWidth: 900}}>
