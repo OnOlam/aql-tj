@@ -55,18 +55,18 @@ export const used = (f: Feature): number => {
     case 'people':
       return s.people?.length || 0
     case 'notes': {
-      const t = today()
-      return s.notes?.filter((n: any) => n.date === t).length || 0
+      const today = dayKey()
+      return s.notes?.filter((n: any) => n.date === today).length || 0
     }
     case 'tasks': {
-      const t = today()
-      return s.tasks?.filter((t: any) => t.date === t).length || 0
+      const today = dayKey()
+      return s.tasks?.filter((x: any) => x.date === today).length || 0
     }
     case 'know': {
-      const now = new Date()
+      const now = new Date(Date.now() - new Date().getTimezoneOffset()*6e4)
       const weekStart = new Date(now)
       weekStart.setDate(now.getDate() - now.getDay())
-      const weekStartStr = weekStart.toISOString().slice(0, 10)
+      const weekStartStr = weekStart.toISOString().slice(0,10)
       return s.knowledge?.filter((k: any) => k.date >= weekStartStr).length || 0
     }
     case 'library':
