@@ -2,7 +2,7 @@ import {useState,useEffect} from 'react'; import {Home as HomeI,ListTodo,Brain,B
 import {useS} from './store'; import {tg} from './i18n/tg'; import {TOOLS} from './pages/Home'; import {vib} from './lib/fx'
 import Auth from './pages/Auth'; import Home from './pages/Home'; import Tasks from './pages/Tasks'; import Know from './pages/Know'; import Notes from './pages/Notes'; import Stats from './pages/Stats'
 import Profile from './pages/Profile'; import AI from './pages/AI'; import Fin from './pages/Fin'; import People from './pages/People'; import Library from './pages/Library'; import Billing from './pages/Billing'; import Methods from './pages/Methods'
-import {Logo,Atlas} from './ui'; import {cloudOn,currentUser,pullState,pushState,track} from './services/cloud'; import {snapshot} from './store'; import {Calendar,TimerPage,Trackers} from './pages/Time'; import {TaskForm,KnowForm,NoteForm,FinForm,PersonForm} from './forms'; import {today} from './lib/util'; import {UpgradeModal} from './lib/UpgradeModal'
+import {Logo,Atlas} from './ui'; import {cloudOn,currentUser,pullState,pushState,track,getIdToken,getEntitlement} from './services/cloud'; import {snapshot} from './store'; import {Calendar,TimerPage,Trackers} from './pages/Time'; import {TaskForm,KnowForm,NoteForm,FinForm,PersonForm} from './forms'; import {today} from './lib/util'; import {UpgradeModal} from './lib/UpgradeModal'
 const TABS=[['home',tg.home,HomeI],['tasks',tg.tasks,ListTodo],null,['know',tg.know,Brain],['stats',tg.stats,BarChart3]] as any[]
 const TITLES:any={home:tg.home,tasks:tg.tasks,know:tg.know,stats:tg.stats,notes:tg.notes,calendar:'Тақвим',timer:'Таймер',trackers:'Пайгирҳо',library:'Китоб ва аудио',fin:tg.fin,people:'Одамон',methods:'Усулҳо',ai:tg.ai,profile:tg.profile,billing:'Тарифҳо'}
 export default function App(){const s=useS();const [page,setPage]=useState(()=>{const g=new URLSearchParams(location.search).get('go');return g&&['tasks','know','stats','notes','timer','library','fin','people','calendar','trackers','methods','ai','profile','billing'].includes(g)?g:'home'});const [form,setForm]=useState<string|null>(null);const [fan,setFan]=useState(false)
@@ -13,7 +13,16 @@ useEffect(()=>{if(!cloudOn||!s.user?.uid)return;let t:any,off=false;(async()=>{c
    // 1. Entitlement'ni yuklash
    const {getEntitlement} = await import('./services/cloud')
    const ent = await getEntitlement(u.uid)
-   useS.getState().patch({ plan: ent.plan || 'free', planExpires: ent.expiresAt || null })
+useS.getState().patch({ plan: ent.plan || 'free', planExpires: ent.expiresAt || null })
+// ✅ Yangi: AI hisoblagichni SERVERDAN o'qish
+const aiUrl = import.meta.env.VITE_AI_URL as string | undefined
+if (aiUrl) {
+  try {
+    const t = await getIdToken()
+    const ur = await fetch(aiUrl.replace(/\/ai$/, '/usage'), { headers: { Authorization: `Bearer ${t}` } })
+    if (ur.ok) { const uj = await ur.json(); useS.getState().patch({ aiUsed: uj.used || 0 }) }
+  } catch {}
+}
    
    // 2. Holatni sinxronlash
    const c=await pullState();if(c)useS.getState().merge(c);await pushState(snapshot(useS.getState()))
