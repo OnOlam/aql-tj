@@ -2,8 +2,16 @@
 const E:any=import.meta.env,iso=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10)
 export const cloudOn=!!E.VITE_FB_API_KEY
 let P:Promise<any>|null=null
-const boot=()=>P||(P=(async()=>{const [a,A,F]=await Promise.all([import('firebase/app'),import('firebase/auth'),import('firebase/firestore')])
- const app=a.initializeApp({apiKey:E.VITE_FB_API_KEY,authDomain:E.VITE_FB_AUTH_DOMAIN,projectId:E.VITE_FB_PROJECT_ID,appId:E.VITE_FB_APP_ID});const auth=A.getAuth(app);auth.languageCode='tg';return{A,F,auth,db:F.getFirestore(app)}})())
+const boot=()=>P||(P=(async()=>{
+ const [a,A,F,C]=await Promise.all([import('firebase/app'),import('firebase/auth'),import('firebase/firestore'),import('firebase/app-check')])
+ const app=a.initializeApp({apiKey:E.VITE_FB_API_KEY,authDomain:E.VITE_FB_AUTH_DOMAIN,projectId:E.VITE_FB_PROJECT_ID,appId:E.VITE_FB_APP_ID})
+ // ✅ App Check — Fraud Defense (reCAPTCHA Enterprise) bilan himoya
+ try{
+  if(E.VITE_RECAPTCHA_SITE_KEY){
+   C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(E.VITE_RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})
+  }
+ }catch(e){console.warn('App Check:',(e as any)?.code||e)}
+ const auth=A.getAuth(app);auth.languageCode='tg';return{A,F,auth,db:F.getFirestore(app)}})())
 const M:any={'auth/invalid-credential':'Email ё парол нодуруст.','auth/wrong-password':'Email ё парол нодуруст.','auth/user-not-found':'Email ё парол нодуруст.','auth/email-already-in-use':'Ин email аллакай сабт шудааст. Ворид шавед.','auth/weak-password':'Парол хеле осон аст.','auth/invalid-email':'Email нодуруст аст.','auth/network-request-failed':'Интернет нест.','auth/too-many-requests':'Кӯшишҳо зиёд шуд. Каме интизор шавед.','auth/popup-closed-by-user':'Ворид бекор шуд.','auth/requires-recent-login':'Аз нав ворид шавед ва такрор кунед.'}
 export const errMsg=(e:any)=>M[e?.code]||'Хатогӣ рӯй дод. Дубора кӯшиш кунед.'
 const prof=(u:any,p:any={})=>({uid:u.uid,email:u.email,name:p.name||u.displayName||'',city:p.city||'',phone:p.phone||'',verified:u.emailVerified,guest:false,incomplete:!(p.phone&&p.city)})
@@ -30,7 +38,90 @@ export function track(k:string,n=1){if(!cloudOn||n<=0)return;pend[k]=(pend[k]||0
 async function flush(){const c=await boot();if(!c.auth.currentUser)return;const p={...pend};for(const k in pend)delete pend[k]
  const city=JSON.parse(localStorage.getItem('imo-state')||'{}').state?.user?.city||'—',I=c.F.increment,d:any={};if(p.open){d.active=I(p.open);d.cities={[city]:I(p.open)}};if(p.tasks)d.tasks=I(p.tasks);if(p.pomo)d.pomo=I(p.pomo);if(p.pages)d.pages=I(p.pages)
  try{await c.F.setDoc(c.F.doc(c.db,'analytics_daily',iso()),d,{merge:true})}catch{}}
-export async function loadGov(){const c=await boot(),days=[...Array(14)].map((_,i)=>{const x=new Date(Date.now()-new Date().getTimezoneOffset()*6e4);x.setDate(x.getDate()-13+i);return x.toISOString().slice(0,10)})
- const [meta,...ss]=await Promise.all([c.F.getDoc(c.F.doc(c.db,'analytics_meta','global')),...days.map(d=>c.F.getDoc(c.F.doc(c.db,'analytics_daily',d)))]);const cities:any={};let tasks=0,pomo=0,pages=0
- const trend=ss.map((s:any)=>{const x=s.exists()?s.data():{};tasks+=x.tasks||0;pomo+=x.pomo||0;pages+=x.pages||0;for(const k in x.cities||{})cities[k]=(cities[k]||0)+x.cities[k];return x.active||0})
- return{users:meta.exists()?meta.data().users||0:0,active:trend[13],tasks,pomo,pages,cities,trend}}
+export async function loadGov() {
+  const c = await boot()
+  // 30 рӯзи охирро ҳисоб мекунем
+  const days = [...Array(30)].map((_, i) => {
+    const x = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4)
+    x.setDate(x.getDate() - 29 + i)
+    return x.toISOString().slice(0, 10)
+  })
+  
+  // Ҳамаи санаҳои 30 рӯзаро аз Firestore мехонем
+  const ss = await Promise.all(days.map(d => c.F.getDoc(c.F.doc(c.db, 'analytics_daily', d))))
+  
+  const cities: any = {}
+  let tasks = 0, pomo = 0, pages = 0, active = 0
+  
+  ss.forEach((s: any) => {
+    const x = s.exists() ? s.data() : {}
+    tasks += x.tasks || 0
+    pomo += x.pomo || 0
+    pages += x.pages || 0
+    active += x.active || 0 // Ҷамъи истифодабарандагони фаъоли ҳар рӯз
+    
+    for (const k in x.cities || {}) {
+      cities[k] = (cities[k] || 0) + x.cities[k]
+    }
+  })
+  
+  return {
+    users: active, // Рақами умумии фаъол дар 30 рӯз
+    active,
+    tasks,
+    pomo,
+    pages,
+    cities,
+    trend: ss.map(s => s.exists() ? s.data().active || 0 : 0)
+  }
+}
+// Foydalanuvchining tarif huquqini o'qish
+export async function getEntitlement(uid: string) {
+  const c = await boot()
+  const doc = await c.F.getDoc(c.F.doc(c.db, 'entitlements', uid))
+  return doc.exists() ? doc.data() : { plan: 'free', expiresAt: null }
+}
+// Firebase ID token olish
+export async function getIdToken(): Promise<string | null> {
+  const c = await boot()
+  return c.auth.currentUser?.getIdToken() || null
+}
+
+// Promo kodni ishlatish
+export async function redeemPromo(code: string) {
+  const c = await boot()
+  const u = c.auth.currentUser
+  if (!u) throw new Error('auth')
+
+  const promoRef = c.F.doc(c.db, 'promos', code)
+  const promoSnap = await c.F.getDoc(promoRef)
+  
+  if (!promoSnap.exists()) {
+    return { success: false, error: 'Код ёфт нашуд' }
+  }
+
+  const promo = promoSnap.data()
+  
+  if (promo.expiresAt && promo.expiresAt < Date.now()) {
+    return { success: false, error: 'Код мӯҳлаташ тамом шуд' }
+  }
+
+  if (promo.usedBy && promo.usedBy.includes(u.uid)) {
+    return { success: false, error: 'Шумо ин кодро аллакай истифода кардед' }
+  }
+
+  if (promo.maxUses && promo.currentUses >= promo.maxUses) {
+    return { success: false, error: 'Код истифода шуда тамом шуд' }
+  }
+
+  // Entitlement yaratish
+  const entRef = c.F.doc(c.db, 'entitlements', u.uid)
+  await c.F.setDoc(entRef, {
+    plan: 'premium',
+    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+    activatedAt: Date.now(),
+    promoCode: code,
+  }, { merge: true })
+
+  return { success: true, message: 'Тарифи шумо Премиум ба 30 рӯз навсозӣ шуд!' }
+}
